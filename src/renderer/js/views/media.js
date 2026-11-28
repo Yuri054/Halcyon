@@ -40,6 +40,7 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movie
   let loading = false;
   let error = null;
   let library = null;       // { lib, items } while a library is open
+  let opened = false;       // movies & tv: past the front tiles, into the full page
   const items = new Map();  // id -> item, for context and backdrops
 
   const SHELF_SIZE = 7;   // posters in each row of recently added
@@ -54,7 +55,7 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movie
       if (res.ok) { home = res.data; error = null; } else { error = res.error; if (res.auth) status.connected = false; }
     }
     loading = false;
-    if (state.section !== sectionId) return;
+    if (state.section !== sectionId) { if (!el.hidden) render(); return; }
     const key = focus.base().current?.dataset.key;
     render();
     const again = focus.byKey(el, key) || el.querySelector('[data-focus]');
@@ -105,6 +106,7 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movie
       return;
     }
     if (music) { renderMusicFront(); return; }
+    if (!opened) { renderLanding(); return; }
   // ---- the front page. Left: the libraries and search. Middle: the one thing to watch now
     // (labelled: continue watching / next up / new). Right: what's next after it, then what's
     // new, each tile labelled. Then rows with clear names: continue watching, next up, and
@@ -164,6 +166,34 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movie
       blocks.unshift(block('media', 'block--hero', [actionTile({ key: 'mx:empty', size: 'hero', iconName: 'film', tone: 'glass', label: 'Nothing here yet', sub: 'Your Jellyfin user has no movie or TV libraries Halcyon can show.' })]));
     }
     scroller.replaceChildren(...blocks);
+  }
+
+  // ---- movies & tv's first page, as on the console: a few tiles and the one thing to watch now.
+  // The full page (libraries, rows, recently added) is behind the Movies & TV tile.
+  function renderLanding() {
+    const resume = remember(home.resume);
+    const nextUp = remember(home.nextUp).filter((n) => !resume.some((r) => r.id === n.id));
+    const latest = home.latest.map((l) => ({ ...l, items: remember(l.items) }));
+    const fresh = latest.flatMap((l) => l.items).filter((x) => !resume.some((r) => r.id === x.id));
+    const feature = resume[0] || nextUp[0] || fresh[0];
+    const featureTag = resume[0] === feature ? 'continue watching' : nextUp[0] === feature ? 'next up' : 'recently added';
+    let i = 0;
+    const at = (node, area) => { node.style.gridArea = area; return node; };
+    const grid = h('div', { class: 'media__landing' },
+      at(actionTile({ key: 'mx:open', label: 'Movies & TV', sub: status.serverName || 'Jellyfin', iconName: 'film', tone: 'accent', index: i++, onSelect: () => openFull() }), 'a1'),
+      at(youTubeTile(i++), 'b1'),
+      at(actionTile({ key: 'mx:search', label: 'Search Movies & TV', iconName: 'search', tone: 'accent', index: i++, onSelect: search }), 'a2'),
+      at(actionTile({ key: 'mx:new', label: 'Recently Added', iconName: 'spark', tone: 'accent', index: i++, onSelect: () => openFull('.media__shelf [data-focus]') }), 'b2'),
+      feature && at(mediaHero(feature, featureTag, i++), 'hero'));
+    scroller.replaceChildren(h('div', { class: 'block block--front' }, grid));
+  }
+  /** Into the full movies & tv page (B comes back), at the start or at the place asked for. */
+  function openFull(where = null) {
+    opened = true;
+    render();
+    const t = (where && scroller.querySelector(where)) || scroller.querySelector('[data-focus]');
+    if (t) focus.focus(t, { layer: focus.base() });
+    app.refreshChrome();
   }
 
   // ---- music's front page: albums / artists / playlists, the newest album, then rails
@@ -584,8 +614,17 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movie
       if ((action === 'lt' || action === 'rt') && library) { cycleGenre(action === 'lt' ? -1 : 1); return true; }
       return false;
     },
+    // Coming back to movies & tv starts at its front tiles again.
+    reset() { opened = false; },
     onBack() {
       if (library) { closeLibrary(); return true; }
+      if (opened && !music && status?.connected) {
+        opened = false;
+        render();
+        const t = focus.byKey(el, 'mx:open');
+        if (t) focus.focus(t, { layer: focus.base() });
+        return true;
+      }
       return false;
     },
     hints(target) {

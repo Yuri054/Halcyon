@@ -717,3 +717,11 @@ body.hide-gamerscore .profile__score { display: none; }
 .row--friend-away.row--community .row__hint::before, .row--friend-snooze.row--community .row__hint::before, .row--friend-busy.row--community .row__hint::before { background: #f2b821; box-shadow: 0 -0.55rem 0 -0.2rem #f2b821; }
 .row--friend-offline.row--community { opacity: 1; }
 .row--sortnote .row__label { font-size: 1.05rem; opacity: 0.75; }
+
+/* Movies & tv's front tiles: two columns of tiles and the feature beside them, as on the console. */
+.media__landing {
+  display: grid; gap: 0.4rem;
+  grid-template-columns: 17.6rem 17.6rem 35.6rem; grid-template-rows: repeat(2, 13.2rem);
+  grid-template-areas: 'a1 b1 hero' 'a2 b2 hero';
+}
+[data-theme] .media__landing > .tile { width: auto; height: auto; min-width: 0; max-width: none; }

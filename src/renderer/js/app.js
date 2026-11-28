@@ -143,6 +143,7 @@ function applySettings() {
   document.body.classList.toggle('hide-gamerscore', document.body.dataset.theme === 'x360' && !x360Option('gamerscore'));
   setSounds(s.sounds !== false);
   renderProfile();
+  placeSections();
 }
 
 /** The 360's profile corner: Steam picture, name, and a "score" of games and hours. */
@@ -183,14 +184,12 @@ function go(section, { filter, enter = false, focusKey = null, quiet = false } =
       ? (subs.findIndex((x) => x[0] === section) > subs.findIndex((x) => x[0] === state.section) ? 'right' : 'left')
       : ORDER.indexOf(tabOf(section)) > ORDER.indexOf(tabOf(state.section)) ? 'right' : 'left';
     const leaving = views[state.section]?.el;
-    for (const v of Object.values(views)) {
-      v.el.hidden = v.id !== section;
-    }
+    if (!stripOn()) for (const v of Object.values(views)) v.el.hidden = v.id !== section;
     if (!filter && !focusKey && views[section].reset) views[section].reset();
     state.section = section;
     lastSectionAt = performance.now();
     views[section].render();
-    slideSections(leaving, views[section].el, dir);
+    if (stripOn()) placeStrip({ dir: leaving ? dir : null }); else slideSections(leaving, views[section].el, dir);
     for (const tab of $('tabs').children) tab.classList.toggle('is-active', tab.dataset.section === tabOf(section));
     api.ui.set({ section });
     if (!quiet) sfx.section(dir);
@@ -219,16 +218,9 @@ function slideSections(from, to, dir) {
   if (sliding) sliding.finish();
   if (!from || from === to) return;
   from.hidden = false;
-  // Home and social: home shows social's tiles faded at its right edge, so slide by exactly the
-  // gap between that preview and the real tiles; the preview becomes the page.
-  const [left, right] = dir === 'right' ? [from, to] : [to, from];
-  const peek = left.querySelector('.nextpeek__tiles')?.getBoundingClientRect();
-  const real = right.querySelector('.social__tiles')?.getBoundingClientRect();
-  // Anywhere else, a full screen across, fading as it goes, so nothing is left on screen to vanish.
-  const carried = Boolean(peek && real);
-  const dist = (carried ? Math.round(peek.left - real.left) : window.innerWidth) * (dir === 'right' ? 1 : -1);
-  // Carried into the preview, it ends as faint as the preview it becomes; otherwise fully gone.
-  const faint = carried ? 0.32 : 0;
+  // A full screen across, fading as it goes, so nothing is left on screen to vanish.
+  const dist = window.innerWidth * (dir === 'right' ? 1 : -1);
+  const faint = 0;
   const timing = { duration: 380, easing: 'cubic-bezier(.22,.75,.25,1)' };
   from.classList.add('is-leaving-view');
   from.inert = true;
@@ -254,6 +246,110 @@ function slideSections(from, to, dir) {
   sliding = run;
   out.finished.then(done, done);
 }
+
+// ---- the 360's strip of sections: the section you're on, with the ones either side of it
+// showing faintly at the screen's edges (the end of the one before at the left, the start of the
+// one after at the right). Changing section slides the whole strip along.
+const PEEK_FADE = 0.35;
+const stripOn = () => document.body.dataset.theme === 'x360';
+let stripRun = 0;
+
+/** Where a view's tiles start and end across the screen, ignoring where the view is slid to. */
+function contentSpan(view) {
+  const vr = view.el.getBoundingClientRect();
+  let l = Infinity;
+  let r = -Infinity;
+  for (const t of view.el.querySelectorAll('[data-focus], .social__me')) {
+    const b = t.getBoundingClientRect();
+    if (!b.width) continue;
+    const x0 = b.left - vr.left;
+    const x1 = b.right - vr.left;
+    if (x1 <= 0 || x0 >= window.innerWidth) continue;
+    l = Math.min(l, x0);
+    r = Math.max(r, x1);
+  }
+  return l === Infinity ? { l: window.innerWidth * 0.08, r: window.innerWidth * 0.92 } : { l: Math.max(0, l), r: Math.min(window.innerWidth, r) };
+}
+
+/** Put the sections in place: slid along (dir given) or straight there. */
+function placeStrip({ dir = null } = {}) {
+  const run = ++stripRun;
+  const cur = views[state.section];
+  if (!cur) return;
+  const at = ORDER.indexOf(tabOf(state.section));
+  const prev = at > 0 ? views[ORDER[at - 1]] : null;
+  const next = at >= 0 && at < ORDER.length - 1 ? views[ORDER[at + 1]] : null;
+  const W = window.innerWidth;
+
+  // Where everything is right now (part-way through a slide, if one is running).
+  const now = new Map();
+  for (const v of Object.values(views)) {
+    if (v.el.hidden) continue;
+    const cs = getComputedStyle(v.el);
+    now.set(v.el, { x: new DOMMatrix(cs.transform === 'none' ? undefined : cs.transform).m41, o: Number(cs.opacity) });
+    for (const a of v.el.getAnimations()) a.cancel();
+    v.el.style.transform = `translateX(${now.get(v.el).x}px)`;
+    v.el.style.opacity = String(now.get(v.el).o);
+  }
+
+  cur.el.hidden = false;
+  cur.el.inert = false;
+  cur.el.classList.remove('is-peek');
+  for (const v of [prev, next]) {
+    if (!v) continue;
+    if (v.el.hidden) { v.el.hidden = false; v.render(); }
+    v.el.inert = true;
+    v.el.classList.add('is-peek');
+  }
+  // The section you're on fades out at the edges where its neighbours show, so a wide page
+  // (games' rows of covers) doesn't run in underneath them.
+  const LP = W * 0.05;   // where the section before ends, at the left
+  const L = prev ? LP + 28 : 0;
+  const R = next ? W * 0.945 - 80 : W;
+  const edge = 48;
+  cur.el.style.maskImage = `linear-gradient(to right, ${prev ? `transparent ${L - 24}px, #000 ${L}px` : '#000 0'}, ${next ? `#000 ${R - edge}px, transparent ${R}px` : '#000 100%'})`;
+  for (const v of [prev, next]) if (v) v.el.style.maskImage = '';
+  const want = new Map([[cur.el, { x: 0, o: 1 }]]);
+  if (prev) want.set(prev.el, { x: Math.round(LP - contentSpan(prev).r), o: PEEK_FADE });
+  if (next) want.set(next.el, { x: Math.round(W * 0.945 - contentSpan(next).l), o: PEEK_FADE });
+
+  const timing = { duration: 420, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'forwards' };
+  const settle = (el, to) => { el.style.transform = `translateX(${to.x}px)`; el.style.opacity = String(to.o); };
+  const away = dir === 'right' ? -1 : 1;
+  for (const [el, from] of now) {
+    if (want.has(el)) continue;
+    // Off the strip: slides on out of sight and goes.
+    const end = () => { if (run === stripRun) { el.hidden = true; el.inert = false; el.classList.remove('is-peek'); el.style.transform = ''; el.style.opacity = ''; el.style.maskImage = ''; } };
+    if (!dir) { end(); continue; }
+    el.inert = true;
+    el.animate([{ transform: `translateX(${from.x}px)`, opacity: from.o }, { transform: `translateX(${from.x + away * W * 0.5}px)`, opacity: 0 }], timing).finished.then(end, () => {});
+  }
+  for (const [el, to] of want) {
+    const from = now.get(el) || { x: to.x - away * W * 0.35, o: 0 };   // new to the strip: comes in from beyond the edge
+    if (!dir) { settle(el, to); continue; }
+    const a = el.animate([{ transform: `translateX(${from.x}px)`, opacity: from.o }, { transform: `translateX(${to.x}px)`, opacity: to.o }], timing);
+    a.finished.then(() => { settle(el, to); a.cancel(); }, () => {});
+  }
+}
+
+/** Leaving the 360 theme: every section back to normal, only the current one showing. */
+function clearStrip() {
+  stripRun++;
+  for (const v of Object.values(views)) {
+    for (const a of v.el.getAnimations()) a.cancel();
+    v.el.style.transform = '';
+    v.el.style.opacity = '';
+    v.el.style.maskImage = '';
+    v.el.inert = false;
+    v.el.classList.remove('is-peek');
+    v.el.hidden = v.id !== state.section;
+  }
+}
+function placeSections() {
+  if (!views[state.section]) return;
+  if (stripOn()) placeStrip(); else clearStrip();
+}
+window.addEventListener('resize', () => { if (stripOn()) placeStrip(); });
 
 function buildTabs() {
   const tabs = $('tabs');

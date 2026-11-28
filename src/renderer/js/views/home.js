@@ -185,25 +185,7 @@ export function createHome() {
     search.classList.add('tile--peek');
     scroller.replaceChildren(
       h('div', { class: 'block block--peek' }, search),
-      h('div', { class: 'block block--metro', 'data-page': '1' }, grid),
-      socialPeek());
-  }
-
-  /**
-   * The social page's tiles, faded, peeking in at the right edge: the next tab along, as the
-   * console showed it. Only a picture of it; clicking it goes there.
-   */
-  function socialPeek() {
-    const signedIn = Boolean(state.lib.steamAccount?.hasKey);
-    const tiles = [
-      actionTile({ key: 'peek:friends', label: 'Friends', iconName: 'x-people', count: signedIn ? onlineFriends().length : undefined, tone: 'accent' }),
-      actionTile({ key: 'peek:achievements', label: 'Achievements', iconName: 'trophy', tone: 'accent' }),
-      actionTile({ key: 'peek:steam', label: 'Steam Friends & Chat', iconName: 'cloud', tone: 'accent' }),
-    ];
-    for (const t of tiles) { t.removeAttribute('data-focus'); t.removeAttribute('data-key'); }
-    const peek = h('div', { class: 'block block--nextpeek', 'aria-hidden': 'true' }, h('div', { class: 'nextpeek__tiles' }, ...tiles));
-    peek.addEventListener('click', () => app.go('social', { enter: true }));
-    return peek;
+      h('div', { class: 'block block--metro', 'data-page': '1' }, grid));
   }
 
   /** The tile section: the chosen tiles in order, then a + tile to add more. */

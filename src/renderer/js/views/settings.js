@@ -113,21 +113,53 @@ export function createSettings() {
   const set = (patch) => api.settings.set(patch);
 
   /** Which monitors' speakers Halcyon switches the sound to while it is on them. */
-  async function pickSound() {
+  // ---- sound: where it plays now, and where it plays on each screen
+  let audio = { outputs: [], current: '', screens: [] };
+  const refreshAudio = async () => {
+    const [o, sc] = await Promise.all([api.audio.outputs().catch(() => null), api.audio.screens().catch(() => null)]);
+    audio = { outputs: o?.outputs || [], current: o?.current || '', screens: sc?.screens || [] };
+    if (!el.hidden) render();
+  };
+  const outputName = (id) => audio.outputs.find((o) => o.id === id)?.label || 'Unknown';
+  const outputItems = (checked) => audio.outputs.map((o) => ({
+    label: o.label, sub: [o.sub, !o.available && 'Nothing plugged in'].filter(Boolean).join(' · '), value: o.id,
+    iconName: o.id.startsWith('hdmi:') ? 'tv' : /headphone/i.test(o.label) ? 'music' : 'sound', checked: o.id === checked,
+  }));
+
+  /** Settings › Audio › Sound output: send the sound somewhere now. */
+  async function pickOutput() {
+    await refreshAudio();
+    if (!audio.outputs.length) { toast('No sound outputs found.', { title: 'Sound output', type: 'error' }); return; }
+    const pick = await menu({ title: 'Sound output', subtitle: 'Where sound plays now', selected: audio.current, items: outputItems(audio.current) });
+    if (!pick || pick === audio.current) return;
+    await report(api.audio.use(pick));
+    await refreshAudio();
+  }
+
+  /** Settings › Audio › Sound for each screen: one output per screen, used while Halcyon is on it. */
+  async function pickScreenSound() {
     let selected = null;
     for (;;) {
-      const list = await api.system.monitorAudio().catch(() => []);
-      if (!list.length) { toast('None of your monitors has HDMI or DisplayPort sound.', { title: 'Sound follows the monitor' }); return; }
-      const pick = await menu({
-        title: 'Sound follows the monitor',
-        subtitle: 'While Halcyon is on a ticked screen, the sound plays there; it goes back when Halcyon moves or closes',
-        selected,
-        items: list.map((o) => ({ label: o.monitor, value: o.label, iconName: 'sound', checked: o.on, sub: o.tv ? 'TV or receiver' : 'Monitor speakers', verb: o.on ? 'Turn off' : 'Turn on' })),
+      await refreshAudio();
+      const screen = await menu({
+        title: 'Sound for each screen', subtitle: 'While Halcyon is on a screen, sound plays here; it goes back when Halcyon leaves or closes', selected,
+        items: audio.screens.map((sc) => ({ label: sc.name, value: sc.label, iconName: 'screen', hint: sc.sound ? sc.soundName : 'Don’t change', sub: sc.chosen ? null : 'Automatic', verb: 'Choose' })),
       });
-      if (pick == null) return;
-      selected = pick;
-      const on = list.filter((o) => o.on).map((o) => o.label);
-      await set({ monitorAudio: on.includes(pick) ? on.filter((x) => x !== pick) : [...on, pick] });
+      if (screen == null) return;
+      selected = screen;
+      const sc = audio.screens.find((x) => x.label === screen);
+      const pick = await menu({
+        title: sc.name, subtitle: 'Sound while Halcyon is on this screen', selected: sc.chosen || sc.sound || 'keep',
+        items: [
+          { label: 'Don’t change', sub: 'Leave the sound where it is', value: 'keep', iconName: 'exit', checked: sc.chosen === 'keep' },
+          ...outputItems(sc.chosen && sc.chosen !== 'keep' ? sc.chosen : null),
+          sc.chosen && { label: 'Automatic', sub: 'A TV gets its own HDMI sound; other screens leave it', value: 'auto', iconName: 'refresh' },
+        ].filter(Boolean),
+      });
+      if (pick == null) continue;
+      const map = { ...(state.lib.settings.screenAudio || {}) };
+      if (pick === 'auto') delete map[screen]; else map[screen] = pick;
+      await set({ screenAudio: map });
     }
   }
 
@@ -292,7 +324,8 @@ export function createSettings() {
       card('audio', [
         row({ key: 'sounds', label: 'Interface sounds', iconName: 'sound', toggle: s.sounds, onSelect: () => set({ sounds: !s.sounds }), tip: 'The sounds for moving, selecting, menus and notifications' }),
         row({ key: 'soundPack', label: 'Sound pack', iconName: 'music', value: packName(s.soundPack), onSelect: pickSoundPack, tip: 'Steam Deck sound loader packs work as they are. Packs live in your Halcyon config folder under “sounds”.' }),
-        row({ key: 'monitorAudio', label: 'Sound follows the monitor', iconName: 'tv', value: Array.isArray(s.monitorAudio) ? (s.monitorAudio.length ? s.monitorAudio.map((x) => x.split(' - ')[1] || x).join(', ') : 'Off') : 'TVs', onSelect: pickSound, tip: 'Switches the sound to a TV’s HDMI while Halcyon is on it, and back when it moves or closes' }),
+        row({ key: 'soundOutput', label: 'Sound output', iconName: 'sound', value: audio.current ? outputName(audio.current) : '', onSelect: pickOutput, tip: 'Where sound plays right now: Line Out, headphones, a USB device, or a screen’s HDMI / DisplayPort sound' }),
+        row({ key: 'screenAudio', label: 'Sound for each screen', iconName: 'tv', value: `${audio.screens.filter((x) => x.sound).length} of ${audio.screens.length} set`, onSelect: pickScreenSound, tip: 'For each screen, the output sound switches to while Halcyon is on it (one each), or Don’t change. Sound goes back to how it was when Halcyon leaves the screen or closes.' }),
       ]),
       card('library', [
         heading('Games'),
@@ -476,6 +509,7 @@ export function createSettings() {
   });
   refreshPacks();
   refreshBoot();
+  refreshAudio();
   refreshDl();
   refreshHome();
   api.on('library:changed', () => { if (!el.hidden) refreshHome(); });

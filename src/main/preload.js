@@ -116,6 +116,11 @@ contextBridge.exposeInMainWorld('halcyon', {
     sharedGames: call('friends:sharedGames'),
     compare: call('friends:compare'),
   },
+  audio: {
+    outputs: call('audio:outputs'),
+    use: call('audio:use'),
+    screens: call('audio:screens'),
+  },
   boot: {
     list: call('boot:list'),
     add: call('boot:add'),
@@ -128,7 +133,6 @@ contextBridge.exposeInMainWorld('halcyon', {
     startScreen: call('system:startScreen'),
     keepAwake: call('system:keepAwake'),
     moveToScreen: call('system:moveToScreen'),
-    monitorAudio: call('system:monitorAudio'),
     power: call('system:power'),
     setAutostart: call('system:setAutostart'),
   },

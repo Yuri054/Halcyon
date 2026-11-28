@@ -180,13 +180,22 @@ if (!app.requestSingleInstanceLock()) {
     return screen.getDisplayMatching(win.getBounds());
   }
 
-  /** Should sound go to this monitor's speakers? The setting lists monitors; unset = TVs. */
-  async function wantsSound(label) {
-    const chosen = store.data.settings.monitorAudio;
-    if (Array.isArray(chosen)) return chosen.includes(label);
+  /**
+   * Where sound goes while Halcyon is on this screen: an output id (see monitorAudio.allOutputs),
+   * or null to leave the sound as it was. Chosen per screen in Settings › Audio (screenAudio);
+   * a screen not chosen yet follows the older setting (a list of screens that get their own HDMI
+   * sound), and otherwise a TV gets its own HDMI sound.
+   */
+  async function soundFor(label) {
+    const chosen = (store.data.settings.screenAudio || {})[label];
+    if (chosen === 'keep') return null;
+    if (chosen) return chosen;
     const model = (label || '').split(' - ')[1];
     const out = model && (await monitorAudio.outputs()).find((o) => o.monitor.toLowerCase() === model.toLowerCase());
-    return Boolean(out && monitorAudio.tvLike(out));
+    if (!out) return null;
+    const old = store.data.settings.monitorAudio;
+    if (Array.isArray(old) ? old.includes(label) : monitorAudio.tvLike(out)) return `hdmi:${out.monitor}`;
+    return null;
   }
   /** Sound follows the monitor the dashboard is on (and goes back when it leaves). */
   let audioTimer = null;
@@ -196,8 +205,8 @@ if (!app.requestSingleInstanceLock()) {
       if (!win || win.isDestroyed() || moving) return;
       const d = await dashboardDisplay();
       const label = d?.label || '';
-      const model = (await wantsSound(label)) ? label.split(' - ')[1] : null;
-      monitorAudio.follow(model).catch((err) => diary.log(`monitor audio: ${err.message}`));
+      const id = await soundFor(label);
+      (id ? monitorAudio.useOutput(id) : monitorAudio.restore()).catch((err) => diary.log(`monitor audio: ${err.message}`));
     }, delay);
   }
   /** Move a window to the chosen monitor, coming out of fullscreen and going back in there. */
@@ -856,7 +865,7 @@ if (!app.requestSingleInstanceLock()) {
       Object.assign(cfg().settings, patch);
       store.save();
       if ('monitor' in patch && patch.monitor !== before.monitor && win) placeOnMonitor(win);
-      if ('monitorAudio' in patch) syncAudio(0);
+      if ('monitorAudio' in patch || 'screenAudio' in patch) syncAudio(0);
       if ('fullscreen' in patch && win) win.setFullScreen(Boolean(patch.fullscreen));
       if ('remoteArt' in patch && patch.remoteArt !== before.remoteArt) await rescan(); else pushLibrary();
       if (patch.controllerOnly && !before.controllerOnly) checkControllers({ announce: true });
@@ -882,14 +891,17 @@ if (!app.requestSingleInstanceLock()) {
       homeButton: padWatch.active ? (padWatch.listening ? 'listening' : 'unavailable') : 'idle',
     }));
     // Monitors with their own speakers (HDMI / DP sound), for Settings › display › Sound.
-    handle('system:monitorAudio', async () => {
-      const outs = await monitorAudio.outputs();
-      const displays = screen.getAllDisplays();
-      return Promise.all(outs.map(async (o) => {
-        const d = displays.find((x) => (x.label || '').split(' - ')[1]?.toLowerCase() === o.monitor.toLowerCase());
-        const label = d?.label || o.monitor;
-        return { monitor: o.monitor, label, tv: monitorAudio.tvLike(o), on: await wantsSound(label) };
-      }));
+    // Sound: every output, the one in use, and what each screen uses (Settings › Audio).
+    handle('audio:outputs', async () => ({ ok: true, outputs: await monitorAudio.allOutputs(), current: await monitorAudio.currentOutput() }));
+    handle('audio:use', (id) => monitorAudio.useOutput(String(id || ''), { keep: true }));
+    handle('audio:screens', async () => {
+      const outs = await monitorAudio.allOutputs();
+      return { ok: true, screens: await Promise.all(screen.getAllDisplays().map(async (d) => {
+        const label = d.label || String(d.id);
+        const chosen = (store.data.settings.screenAudio || {})[label];
+        const id = await soundFor(label);
+        return { label, name: (label.split(' - ')[1]) || label, chosen: chosen || null, sound: id, soundName: id ? (outs.find((o) => o.id === id)?.label || id) : null };
+      })) };
     });
     // The monitors, for Settings › display › Monitor.
     handle('friends:list', () => friends.snapshot());

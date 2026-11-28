@@ -45,6 +45,91 @@ async function outputs() {
   return list;
 }
 
+/** A sink's name made friendly: "Built-in audio", "USB · PCM2902 Audio Codec"... */
+function sinkName(sink) {
+  let d = String(sink.description || sink.name || '').replace(/\s+(Analog|Digital)\s+Stereo.*$/i, '').trim();
+  if (/HD Audio Controller|HDA Intel|Generic/i.test(d)) d = 'Built-in audio';
+  if (/usb/i.test(sink.name || '') && !/^USB/i.test(d)) d = `USB · ${d}`;
+  return d;
+}
+
+/**
+ * Every place sound can go: each port of each speaker output (Line Out, Headphones...), and each
+ * screen with HDMI / DisplayPort sound. [{ id, label, sub, available }]; id is "sink:<name>#<port>"
+ * or "hdmi:<monitor>".
+ */
+async function allOutputs() {
+  const sinks = await json(['list', 'sinks']);
+  const list = [];
+  for (const sk of sinks) {
+    if (/hdmi/i.test(sk.name)) continue;   // HDMI outputs are listed per screen, below
+    const ports = Array.isArray(sk.ports) && sk.ports.length ? sk.ports : [null];
+    for (const port of ports) {
+      list.push({
+        id: `sink:${sk.name}#${port ? port.name : ''}`,
+        label: port ? port.description : sinkName(sk),
+        sub: port ? sinkName(sk) : '',
+        available: !port || port.availability !== 'not available',
+      });
+    }
+  }
+  for (const o of await outputs()) list.push({ id: `hdmi:${o.monitor}`, label: o.monitor, sub: 'HDMI / DisplayPort', available: true });
+  return list;
+}
+
+/** The output sound goes to now (as an id from allOutputs), or ''. */
+async function currentOutput() {
+  const def = ((await run('pactl', ['get-default-sink'])) || '').trim();
+  if (!def) return '';
+  const sinks = await json(['list', 'sinks']);
+  const sk = sinks.find((x) => x.name === def);
+  if (!sk) return '';
+  if (/hdmi/i.test(sk.name)) {
+    const card = String(sk.properties?.['api.alsa.card'] ?? sk.properties?.['alsa.card'] ?? '');
+    const on = (await outputs()).find((o) => o.cardIndex === card && o.activeProfile === o.profile);
+    return on ? `hdmi:${on.monitor}` : '';
+  }
+  return `sink:${sk.name}#${sk.active_port || ''}`;
+}
+
+/** Remember how things were, the first time Halcyon changes the output. */
+async function remember() {
+  if (saved) return;
+  const sink = ((await run('pactl', ['get-default-sink'])) || '').trim();
+  const sk = (await json(['list', 'sinks'])).find((x) => x.name === sink);
+  saved = { sink, port: sk?.active_port || '', card: null, profile: null, setSink: null };
+}
+
+/**
+ * Send sound to one output (an id from allOutputs). Resolves { ok, sink }.
+ * keep: true for the person's own choice (Settings › Audio › Sound output), which Halcyon then
+ * leaves alone rather than putting back later.
+ */
+async function useOutput(id, { keep = false } = {}) {
+  if (DRY) { diary.log(`monitor audio: would switch to ${id}`); return { ok: true, dry: true }; }
+  if (id.startsWith('hdmi:')) {
+    const out = (await outputs()).find((o) => o.monitor.toLowerCase() === id.slice(5).toLowerCase());
+    if (!out) return { ok: false, error: 'That screen’s sound isn’t available right now.' };
+    if (!keep) { await remember(); if (!saved.card) { saved.card = out.card; saved.profile = out.activeProfile; } }
+    if (out.activeProfile !== out.profile) await run('pactl', ['set-card-profile', out.card, out.profile]);
+    const sink = await sinkOfCard(out.cardIndex);
+    if (!sink) return { ok: false, error: `No sound output appeared for ${out.monitor}.` };
+    await run('pactl', ['set-default-sink', sink]);
+    if (keep) saved = null; else saved.setSink = sink;
+    diary.log(`monitor audio: sound to ${out.monitor} (${sink})${keep ? ', chosen in settings' : ''}`);
+    return { ok: true, sink };
+  }
+  const m = /^sink:([^#]+)#(.*)$/.exec(id);
+  if (!m) return { ok: false, error: 'Unknown sound output.' };
+  const [, sink, port] = m;
+  if (!keep) await remember();
+  await run('pactl', ['set-default-sink', sink]);
+  if (port) await run('pactl', ['set-sink-port', sink, port]);
+  if (keep) saved = null; else saved.setSink = sink;
+  diary.log(`monitor audio: sound to ${sink}${port ? ` (${port})` : ''}${keep ? ', chosen in settings' : ''}`);
+  return { ok: true, sink };
+}
+
 /** Does this output sound like a TV or receiver (more than plain stereo PCM)? */
 const tvLike = (o) => o.formats > 1;
 
@@ -85,6 +170,7 @@ async function restore() {
   if (s.setSink && now && now !== s.setSink) { diary.log('monitor audio: output changed by hand; leaving it'); return; }
   if (s.profile) await run('pactl', ['set-card-profile', s.card, s.profile]);
   if (s.sink) await run('pactl', ['set-default-sink', s.sink]);
+  if (s.sink && s.port) await run('pactl', ['set-sink-port', s.sink, s.port]);
   diary.log(`monitor audio: sound back to ${s.sink}`);
 }
 
@@ -98,7 +184,8 @@ function restoreSync() {
     if (s.setSink && now && now !== s.setSink) return;
     if (s.profile) execFileSync('pactl', ['set-card-profile', s.card, s.profile], { timeout: 3000 });
     if (s.sink) execFileSync('pactl', ['set-default-sink', s.sink], { timeout: 3000 });
+    if (s.sink && s.port) execFileSync('pactl', ['set-sink-port', s.sink, s.port], { timeout: 3000 });
   } catch { /* best effort */ }
 }
 
-module.exports = { outputs, follow, restore, restoreSync, tvLike };
+module.exports = { outputs, allOutputs, currentOutput, useOutput, follow, restore, restoreSync, tvLike };

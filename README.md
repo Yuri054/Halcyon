@@ -294,12 +294,17 @@ instead (`src/main/cosmicWindows.js`: COSMIC's toplevel-management protocol move
 the output's workspace and fullscreens it there, and its toplevel-info protocol says which screen
 the window is really on). On other desktops it falls back to Electron's own window placement.
 
-*Sound follows the monitor* sends the system's sound to a screen's own HDMI / DisplayPort audio
-while Halcyon is on it, and puts the previous output back when Halcyon moves to another screen or
-closes (unless you changed the output yourself in the meantime). Out of the box it does this for
-TVs and receivers only (outputs that report more than plain stereo); tick or untick any monitor in
-the setting. The monitor on each output is read from the graphics card (`amixer`'s ELD data), as
-PipeWire's own labels for these outputs can name the wrong screen.
+**Sound** (Settings › Audio):
+
+- *Sound output* sends the sound somewhere now: any port of any output (Line Out, Headphones, a USB
+  device) or a screen's own HDMI / DisplayPort sound.
+- *Sound for each screen* picks one output per screen, used while Halcyon is on it (or *Don't
+  change*). When Halcyon moves to another screen or closes, the sound goes back to how it was
+  (unless you changed it yourself in the meantime). A screen left on *Automatic* gets its own HDMI
+  sound if it's a TV or receiver (an output that reports more than plain stereo).
+
+The screen on each HDMI output is read from the graphics card (`amixer`'s ELD data), as PipeWire's
+own labels for these outputs can name the wrong screen.
 
 ## Going back to a game
 

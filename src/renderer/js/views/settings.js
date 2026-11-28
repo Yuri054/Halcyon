@@ -69,8 +69,8 @@ export function createSettings() {
     scroller.hidden = true;
     xs.hidden = false;
     const front = !openCat || !cards.some((c) => c.dataset.cat === openCat);
-    barTitle.textContent = 'settings';
-    barSub.textContent = 'Choose a category';
+    // The tile grid stands on its own under the tabs, as on the console: no title over it.
+    xsTitle.hidden = front;
     xsGrid.hidden = !front;
     xsBox.hidden = front;
     if (front) {
@@ -87,6 +87,7 @@ export function createSettings() {
       xsGrid.replaceChildren(...tiles);
       return;
     }
+    xsTitle.hidden = false;
     barTitle.textContent = `${(CAT_LABEL[openCat] || cap(openCat)).toLowerCase()} settings`;
     barSub.textContent = CAT_TEXT[openCat] || '';
     xsList.replaceChildren(...cards.find((c) => c.dataset.cat === openCat).querySelectorAll('.card > .row, .card > .row-heading'));

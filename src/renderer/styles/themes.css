@@ -1223,3 +1223,4 @@ body[data-theme='x360'].x360-flat .pagebar .tools .chip .icon { color: #fff; }
 body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-active { background: rgba(40, 40, 40, 0.55); box-shadow: inset 0 -0.22rem 0 #9bc848, inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
 body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-focused { background: linear-gradient(180deg, var(--x-bar-hi), var(--x-bar) 50%, var(--x-bar-lo)); box-shadow: 0 0 1rem rgba(140, 198, 63, 0.5); transform: scale(1.05); }
 [data-theme='x360'] .xsettings__bar { margin: 0 0 1.2rem 7rem; }
+[data-theme='x360'] .xsgrid { justify-content: center; }

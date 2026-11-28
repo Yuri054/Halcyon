@@ -493,3 +493,8 @@ Drives the real UI with a simulated gamepad, a throwaway config folder and local
 GitHub, SteamGridDB, the Steam store and the Steam Web API, so nothing real is downloaded. It checks navigation, dialogs, text entry, launching
 and error handling. It runs with `HALCYON_DRY_RUN=1`, which resolves Steam and emulator launch
 commands without starting them and never sends power commands to the system. It creates and removes a few temporary library entries.
+
+## Licence
+
+Halcyon is MIT-licensed (see `LICENSE`). The 360 theme bundles **Selawik**, Microsoft's open-source
+stand-in for Segoe UI, under the SIL Open Font License 1.1 (`src/renderer/fonts/selawik/LICENSE.txt`).

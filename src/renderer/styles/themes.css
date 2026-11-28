@@ -1233,8 +1233,8 @@ body[data-theme='x360'].x360-centerTabs #stage { top: 21vh; }
 body[data-theme='x360'].x360-centerTabs #tabs { position: absolute; left: 50%; bottom: 1.2vh; transform: translateX(-50%); white-space: nowrap; gap: 2.9vw; }
 /* The others thin and pale; the current one solid white and heavier. */
 body[data-theme='x360'].x360-centerTabs .tab { font-size: 4.6vh; line-height: 1.15; font-weight: 300; color: rgba(255, 255, 255, 0.55); }
-body[data-theme='x360'].x360-centerTabs .tab.is-active { font-weight: 500; color: #fff; }
-body[data-theme='x360'].x360-centerTabs .tab.is-focused { font-weight: 500; }
+body[data-theme='x360'].x360-centerTabs .tab.is-active { font-weight: 400; color: #fff; }
+body[data-theme='x360'].x360-centerTabs .tab.is-focused { font-weight: 400; }
 body[data-theme='x360'].x360-pictureOnly #top .nowplaying,
 body[data-theme='x360'].x360-pictureOnly #pads,
 body[data-theme='x360'].x360-pictureOnly #top .status__time,

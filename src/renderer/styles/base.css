@@ -1,4 +1,41 @@
 /* Foundations: type, color tokens, backdrop, shell chrome. 1rem = 16px at 1080p. */
+/* Selawik (Microsoft's open stand-in for Segoe UI, SIL Open Font License; fonts/selawik/LICENSE.txt),
+   bundled for the 360 theme: Light, Semilight, Regular, Semibold, Bold. */
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-display: block;
+  font-weight: 300;
+  src: url('../fonts/selawik/selawkl.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-display: block;
+  font-weight: 350;
+  src: url('../fonts/selawik/selawksl.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url('../fonts/selawik/selawk.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-display: block;
+  font-weight: 600;
+  src: url('../fonts/selawik/selawksb.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Selawik';
+  font-style: normal;
+  font-display: block;
+  font-weight: 700;
+  src: url('../fonts/selawik/selawkb.woff2') format('woff2');
+}
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;

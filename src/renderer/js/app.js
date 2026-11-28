@@ -224,17 +224,21 @@ function slideSections(from, to, dir) {
   const [left, right] = dir === 'right' ? [from, to] : [to, from];
   const peek = left.querySelector('.nextpeek__tiles')?.getBoundingClientRect();
   const real = right.querySelector('.social__tiles')?.getBoundingClientRect();
-  const dist = (peek && real ? Math.round(peek.left - real.left) : Math.round(window.innerWidth * 0.82)) * (dir === 'right' ? 1 : -1);
+  // Anywhere else, a full screen across, fading as it goes, so nothing is left on screen to vanish.
+  const carried = Boolean(peek && real);
+  const dist = (carried ? Math.round(peek.left - real.left) : window.innerWidth) * (dir === 'right' ? 1 : -1);
+  // Carried into the preview, it ends as faint as the preview it becomes; otherwise fully gone.
+  const faint = carried ? 0.32 : 0;
   const timing = { duration: 380, easing: 'cubic-bezier(.22,.75,.25,1)' };
   from.classList.add('is-leaving-view');
   from.inert = true;
   document.body.classList.add('is-sliding');
   const out = from.animate([
     { transform: 'translateX(0)', opacity: 1 },
-    { transform: `translateX(${-dist}px)`, opacity: 0.25 },
+    { transform: `translateX(${-dist}px)`, opacity: faint },
   ], { ...timing, fill: 'forwards' });
   const into = to.animate([
-    { transform: `translateX(${dist}px)`, opacity: 0.25 },
+    { transform: `translateX(${dist}px)`, opacity: faint },
     { transform: 'translateX(0)', opacity: 1 },
   ], timing);
   const done = () => {

@@ -172,8 +172,8 @@ export function createHome() {
    * under it; a column of three pictures; then the tile section. Every place is the person's.
    */
   function renderMetro(games) {
-    const { metro, quick } = layout();
-    const pick = gamePicker(games, [...metro, ...quick]);
+    const { metro } = layout();
+    const pick = gamePicker(games, metro);
     let i = 0;
     const grid = h('div', { class: 'metro' }, ...SLOTS.map((area, n) => {
       const picked = pick(metro[n]);
@@ -183,11 +183,27 @@ export function createHome() {
     }));
     const search = actionTile({ key: 'm:search', label: '', iconName: 'search', tone: 'slate', index: i++, onSelect: () => app.search() });
     search.classList.add('tile--peek');
-    const quickEl = h('div', { class: 'metro metro--quick' }, ...quickTiles(quick, quick.map((id) => pick(id)), () => i++, 'accent'));
     scroller.replaceChildren(
       h('div', { class: 'block block--peek' }, search),
       h('div', { class: 'block block--metro', 'data-page': '1' }, grid),
-      h('div', { class: 'block block--metro block--page2', 'data-page': '2' }, quickEl));
+      socialPeek());
+  }
+
+  /**
+   * The social page's tiles, faded, peeking in at the right edge: the next tab along, as the
+   * console showed it. Only a picture of it; clicking it goes there.
+   */
+  function socialPeek() {
+    const signedIn = Boolean(state.lib.steamAccount?.hasKey);
+    const tiles = [
+      actionTile({ key: 'peek:friends', label: 'Friends', iconName: 'x-people', count: signedIn ? onlineFriends().length : undefined, tone: 'accent' }),
+      actionTile({ key: 'peek:achievements', label: 'Achievements', iconName: 'trophy', tone: 'accent' }),
+      actionTile({ key: 'peek:steam', label: 'Steam Friends & Chat', iconName: 'cloud', tone: 'accent' }),
+    ];
+    for (const t of tiles) { t.removeAttribute('data-focus'); t.removeAttribute('data-key'); }
+    const peek = h('div', { class: 'block block--nextpeek', 'aria-hidden': 'true' }, h('div', { class: 'nextpeek__tiles' }, ...tiles));
+    peek.addEventListener('click', () => app.go('social', { enter: true }));
+    return peek;
   }
 
   /** The tile section: the chosen tiles in order, then a + tile to add more. */
@@ -198,6 +214,8 @@ export function createHome() {
     return [...tiles, plus];
   }
 
+  // The 360 home is one page of places; the tile list (and adding to it) is for the other themes.
+  const metroMode = () => document.body.dataset.theme === 'x360';
   const slotEl = (slot) => scroller.querySelector(`[data-slot="${CSS.escape(slot)}"]`) || (slot === 'q:+' ? focus.byKey(scroller, 'q:+') : null);
   const where = (slot) => [slot.startsWith('m:') ? 'metro' : 'quick', Number(slot.slice(2))];
 
@@ -236,7 +254,7 @@ export function createHome() {
     focusIn(startAt || 'm:0');
     sfx.open();
     app.refreshChrome();
-    if (startAt === 'q:+') addTile();
+    if (startAt === 'q:+' && !metroMode()) addTile();
   }
   function focusIn(slot) {
     const t = slotEl(slot) || slotEl('m:0');
@@ -319,7 +337,7 @@ export function createHome() {
 
   /** Choose what a slot holds: a game picked for you, one game, or a tile. Resolves an id. */
   async function chooseBlock(title, current) {
-    const all = [...draft.metro, ...draft.quick];
+    const all = metroMode() ? [...draft.metro] : [...draft.metro, ...draft.quick];
     const inUse = new Set(all.filter((id) => TILES[id]));
     const nextRank = (kind) => Math.max(0, ...all.filter((id) => kindOf(id) === kind).map(rankOf)) + 1;
     const pick = await menu({
@@ -347,7 +365,7 @@ export function createHome() {
   /** Where a catalog tile already is on home, if anywhere: [list, index]. */
   function findTile(id) {
     if (!TILES[id]) return null;
-    for (const list of ['metro', 'quick']) { const n = draft[list].indexOf(id); if (n >= 0) return [list, n]; }
+    for (const list of metroMode() ? ['metro'] : ['metro', 'quick']) { const n = draft[list].indexOf(id); if (n >= 0) return [list, n]; }
     return null;
   }
 
@@ -386,9 +404,9 @@ export function createHome() {
       items: [
         { label: 'Change it', value: 'change', iconName: 'refresh' },
         { label: 'Remove from home', sub: list === 'metro' ? 'Its place stays, empty' : null, value: 'remove', iconName: 'trash', danger: true },
-        { label: 'Add a tile', sub: 'At the end of the tiles', value: 'add', iconName: 'plus' },
+        !metroMode() && { label: 'Add a tile', sub: 'At the end of the tiles', value: 'add', iconName: 'plus' },
         { label: 'Back to the usual layout', value: 'reset', iconName: 'refresh' },
-      ],
+      ].filter(Boolean),
     });
     if (!draft) return;
     if (pick === 'change') changeSlot(slot);

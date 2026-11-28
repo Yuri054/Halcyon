@@ -863,14 +863,15 @@ body[data-theme='x360'][data-input='pad']:has(.layer--guide:not(.is-closing)) .g
   grid-template-rows: repeat(3, var(--row));
   grid-template-areas: 'a1 hero hero d1' 'a2 hero hero d2' 'a3 b3 c3 d3';
 }
-[data-theme='x360'] .metro--quick { grid-template-columns: none; grid-template-areas: none; grid-auto-flow: column; grid-auto-columns: var(--col); }
 [data-theme='x360'] .metro > .tile { width: auto; height: auto; min-width: 0; }
 [data-theme='x360'] .metro .tile--hero .tile__caption { padding: 0.55rem 1rem 0.6rem; }
-/* The next page starts a little before the right edge, so a sliver of it shows. */
-[data-theme='x360'] .block--page2 {
+/* The social page, faded, peeking in at the right edge: the next tab along. */
+[data-theme='x360'] .block--nextpeek {
+  flex: none; cursor: pointer; opacity: 0.32;
   margin-left: max(7rem, calc(100vw - var(--gutter) * 2 - var(--page) + 2.5rem));
-  min-width: calc(100vw - var(--gutter) * 2);
 }
+[data-theme='x360'] .nextpeek__tiles { display: grid; grid-template-columns: calc(var(--row) * 1.45); grid-template-rows: repeat(3, var(--row)); gap: var(--tg); }
+[data-theme='x360'] .nextpeek__tiles > .tile { width: auto; height: auto; min-width: 0; }
 /* The search tab peeking in from the left edge, as on the console. */
 [data-theme='x360'] .block--peek { align-self: center; margin-left: calc(-1 * var(--gutter) - 0.4rem); margin-right: 3.4rem; }
 [data-theme='x360'] .tile--peek { width: calc(var(--gutter) - 3rem); height: 4.4rem; margin-top: calc(var(--row) * 1.5 - 2.2rem); }
@@ -1237,8 +1238,8 @@ body[data-theme='x360'].x360-centerTabs .tab.is-active { font-weight: 400; color
 /* With the tabs centred, the home page sits centred under them too; the search tab still peeks in
    at the left edge and the next page at the right, as before. */
 body[data-theme='x360'].x360-centerTabs .view--home .blocks { --shift: max(0px, calc((100vw - var(--page)) / 2 - var(--gutter))); }
-body[data-theme='x360'].x360-centerTabs .view--home .block--metro:not(.block--page2) { margin-left: var(--shift); }
-body[data-theme='x360'].x360-centerTabs .view--home .block--page2 { margin-left: max(7rem, calc(100vw - var(--gutter) * 2 - var(--page) + 2.5rem - var(--shift))); }
+body[data-theme='x360'].x360-centerTabs .view--home .block--metro { margin-left: var(--shift); }
+body[data-theme='x360'].x360-centerTabs .view--home .block--nextpeek { margin-left: max(7rem, calc(100vw - var(--gutter) * 2 - var(--page) + 2.5rem - var(--shift))); }
 body[data-theme='x360'].x360-centerTabs .tab.is-focused { font-weight: 400; }
 body[data-theme='x360'].x360-pictureOnly #top .nowplaying,
 body[data-theme='x360'].x360-pictureOnly #pads,

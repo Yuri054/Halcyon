@@ -1269,3 +1269,7 @@ body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #date { font-size: 
 /* The bottom-right clock steps aside while anything is open over the page (the player, with its
    own bar and times; the Guide, with its own clock; menus, downloads...), so nothing runs into it. */
 body[data-theme='x360'].x360-gamertag:has(#layers > .layer:not(.is-closing)) #top .status__time { display: none; }
+/* The settings box fills the room the page has (which stops above the hints and the bottom-right
+   clock) instead of a fixed height, so a taller top (centred names) can't push it into them. */
+[data-theme='x360'] .xsettings__box { height: auto; max-height: 52rem; flex: 0 1 auto; min-height: 0; }
+[data-theme='x360'] .xsettings__list, [data-theme='x360'] .xsettings__info { min-height: 0; }

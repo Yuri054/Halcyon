@@ -1276,3 +1276,12 @@ body[data-theme='x360'].x360-gamertag:has(#layers > .layer:not(.is-closing)) #to
 /* 360: the sections either side of this one, showing faintly at the screen's edges. */
 .view.is-peek { pointer-events: none; z-index: 0; }
 .view:not(.is-peek) { z-index: 1; }
+/* A tile only partly inside its page's edges fades out instead of showing cut in half. */
+body[data-theme='x360'] .view .is-cut { opacity: 0; transition: opacity 0.18s; }
+body[data-theme='x360'] .view .tile, body[data-theme='x360'] .view .chip { transition: opacity 0.18s; }
+/* Social seen from the right of it: its tiles, name and picture, without the friends list (whose
+   tiles would only show their empty right-hand ends at the edge). */
+.view--social.is-peek-left .social__online { display: none; }
+.view--social.is-peek-left .social__name, .view--social.is-peek-left .social__score { visibility: hidden; }
+/* A neighbour shows its tiles only: no toolbars, buttons or headings at the screen's edge. */
+.view.is-peek .toolbar, .view.is-peek .chip, .view.is-peek .subtabs { visibility: hidden; }

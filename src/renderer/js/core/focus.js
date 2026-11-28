@@ -43,7 +43,15 @@ function reveal(el, behavior) {
   const sc = el.closest('[data-scroller]');
   if (!sc) return;
   const r = el.getBoundingClientRect();
-  const s = sc.getBoundingClientRect();
+  let s = sc.getBoundingClientRect();
+  // A page with its edges drawn in (the 360's strip of sections) counts only what's inside them.
+  const view = sc.closest('.view');
+  if (view?.dataset.cutL != null && sc.dataset.scroller === 'x') {
+    const vr = view.getBoundingClientRect();
+    const left = Math.max(s.left, vr.left + Number(view.dataset.cutL));
+    const right = Math.min(s.right, vr.left + Number(view.dataset.cutR));
+    s = { left, right, top: s.top, bottom: s.bottom, width: right - left, height: s.height };
+  }
   // A theme can ask for "nearest" scrolling (--reveal: nearest): move only as far as needed
   // to keep the item in view, instead of centring it.
   const mode = getComputedStyle(sc).getPropertyValue('--reveal').trim();

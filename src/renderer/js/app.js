@@ -254,21 +254,31 @@ const PEEK_FADE = 0.35;
 const stripOn = () => document.body.dataset.theme === 'x360';
 let stripRun = 0;
 
-/** Where a view's tiles start and end across the screen, ignoring where the view is slid to. */
-function contentSpan(view) {
+/** The page margin, in pixels (the theme's --gutter). */
+function gutterPx() {
+  const v = getComputedStyle(document.body).getPropertyValue('--gutter').trim() || getComputedStyle(document.documentElement).getPropertyValue('--gutter').trim();
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  return (parseFloat(v) || 7) * (v.endsWith('px') ? 1 : rem);
+}
+
+/**
+ * Where a view's tiles start and end across the screen (ignoring where the view is slid to),
+ * counting only tiles wholly inside [lo, hi], so a peek shows whole tiles, never a sliver of one.
+ */
+function contentSpan(view, lo, hi) {
   const vr = view.el.getBoundingClientRect();
   let l = Infinity;
   let r = -Infinity;
-  for (const t of view.el.querySelectorAll('[data-focus], .social__me')) {
+  for (const t of view.el.querySelectorAll('.tile, .social__pic')) {
     const b = t.getBoundingClientRect();
     if (!b.width) continue;
     const x0 = b.left - vr.left;
     const x1 = b.right - vr.left;
-    if (x1 <= 0 || x0 >= window.innerWidth) continue;
+    if (x0 < lo - 2 || x1 > hi + 2) continue;
     l = Math.min(l, x0);
     r = Math.max(r, x1);
   }
-  return l === Infinity ? { l: window.innerWidth * 0.08, r: window.innerWidth * 0.92 } : { l: Math.max(0, l), r: Math.min(window.innerWidth, r) };
+  return l === Infinity ? { l: lo, r: hi } : { l, r };
 }
 
 /** Put the sections in place: slid along (dir given) or straight there. */
@@ -294,24 +304,48 @@ function placeStrip({ dir = null } = {}) {
 
   cur.el.hidden = false;
   cur.el.inert = false;
-  cur.el.classList.remove('is-peek');
+  cur.el.classList.remove('is-peek', 'is-peek-left', 'is-peek-right');
   for (const v of [prev, next]) {
     if (!v) continue;
     if (v.el.hidden) { v.el.hidden = false; v.render(); }
     v.el.inert = true;
     v.el.classList.add('is-peek');
+    v.el.classList.toggle('is-peek-left', v === prev);
+    v.el.classList.toggle('is-peek-right', v === next);
   }
-  // The section you're on fades out at the edges where its neighbours show, so a wide page
-  // (games' rows of covers) doesn't run in underneath them.
-  const LP = W * 0.05;   // where the section before ends, at the left
-  const L = prev ? LP + 28 : 0;
-  const R = next ? W * 0.945 - 80 : W;
-  const edge = 48;
-  cur.el.style.maskImage = `linear-gradient(to right, ${prev ? `transparent ${L - 24}px, #000 ${L}px` : '#000 0'}, ${next ? `#000 ${R - edge}px, transparent ${R}px` : '#000 100%'})`;
-  for (const v of [prev, next]) if (v) v.el.style.maskImage = '';
+  // Every page is cut off cleanly at its margins where a neighbour shows, so a wide page (games'
+  // rows of covers) stops at the same line on both sides instead of running under the next one.
+  // The neighbours sit in the space outside those margins, showing only whole tiles.
+  const g = gutterPx();
+  const cutL = g - 14;
+  const cutR = W - g + 14;
+  const edges = (v) => {
+    const i = ORDER.indexOf(tabOf(v.id));
+    return { l: i > 0 ? cutL : 0, r: i < ORDER.length - 1 ? cutR : W };
+  };
+  for (const v of [prev, cur, next]) {
+    if (!v) continue;
+    const e = edges(v);
+    v.el.style.clipPath = `inset(-50% ${W - e.r}px -50% ${e.l}px)`;
+    v.el.dataset.cutL = e.l;
+    v.el.dataset.cutR = e.r;
+    hidePartTiles(v.el);
+  }
   const want = new Map([[cur.el, { x: 0, o: 1 }]]);
-  if (prev) want.set(prev.el, { x: Math.round(LP - contentSpan(prev).r), o: PEEK_FADE });
-  if (next) want.set(next.el, { x: Math.round(W * 0.945 - contentSpan(next).l), o: PEEK_FADE });
+  // A neighbour is cut exactly at its last whole tile, so nothing else of it (a toolbar, a
+  // title) pokes out past them.
+  if (prev) {
+    const e = edges(prev);
+    const span = contentSpan(prev, e.l, e.r);
+    prev.el.style.clipPath = `inset(-50% ${W - span.r}px -50% ${e.l}px)`;
+    want.set(prev.el, { x: Math.round(g * 0.6 - span.r), o: PEEK_FADE });
+  }
+  if (next) {
+    const e = edges(next);
+    const span = contentSpan(next, e.l, e.r);
+    next.el.style.clipPath = `inset(-50% ${W - e.r}px -50% ${span.l}px)`;
+    want.set(next.el, { x: Math.round(W - g * 0.6 - span.l), o: PEEK_FADE });
+  }
 
   const timing = { duration: 420, easing: 'cubic-bezier(.22,.75,.25,1)', fill: 'forwards' };
   const settle = (el, to) => { el.style.transform = `translateX(${to.x}px)`; el.style.opacity = String(to.o); };
@@ -319,7 +353,7 @@ function placeStrip({ dir = null } = {}) {
   for (const [el, from] of now) {
     if (want.has(el)) continue;
     // Off the strip: slides on out of sight and goes.
-    const end = () => { if (run === stripRun) { el.hidden = true; el.inert = false; el.classList.remove('is-peek'); el.style.transform = ''; el.style.opacity = ''; el.style.maskImage = ''; } };
+    const end = () => { if (run === stripRun) { el.hidden = true; el.inert = false; el.classList.remove('is-peek', 'is-peek-left', 'is-peek-right'); el.style.transform = ''; el.style.opacity = ''; el.style.clipPath = ''; delete el.dataset.cutL; delete el.dataset.cutR; } };
     if (!dir) { end(); continue; }
     el.inert = true;
     el.animate([{ transform: `translateX(${from.x}px)`, opacity: from.o }, { transform: `translateX(${from.x + away * W * 0.5}px)`, opacity: 0 }], timing).finished.then(end, () => {});
@@ -328,8 +362,42 @@ function placeStrip({ dir = null } = {}) {
     const from = now.get(el) || { x: to.x - away * W * 0.35, o: 0 };   // new to the strip: comes in from beyond the edge
     if (!dir) { settle(el, to); continue; }
     const a = el.animate([{ transform: `translateX(${from.x}px)`, opacity: from.o }, { transform: `translateX(${to.x}px)`, opacity: to.o }], timing);
-    a.finished.then(() => { settle(el, to); a.cancel(); }, () => {});
+    a.finished.then(() => { settle(el, to); a.cancel(); if (run === stripRun && el === cur.el) requestAnimationFrame(() => { if (run === stripRun) placeStrip(); }); }, () => {});
   }
+}
+
+/**
+ * Tiles that don't fit wholly between a page's edges (a column of covers scrolled half out of
+ * sight) fade away rather than show cut in half; they come back as they scroll into view.
+ */
+function hidePartTiles(el) {
+  if (el.hidden || el.dataset.cutL == null) return;
+  const vr = el.getBoundingClientRect();
+  const lo = Number(el.dataset.cutL) - 2;
+  const hi = Number(el.dataset.cutR) + 2;
+  for (const t of el.querySelectorAll('.tile, .chip')) {
+    const b = t.getBoundingClientRect();
+    const x0 = b.left - vr.left;
+    const x1 = b.right - vr.left;
+    t.classList.toggle('is-cut', Boolean(b.width) && (x0 < lo || x1 > hi) && !t.classList.contains('is-focused'));
+  }
+}
+const cutSoon = new Map();
+function watchCuts(el) {
+  const again = () => {
+    if (cutSoon.has(el)) return;
+    cutSoon.set(el, requestAnimationFrame(() => {
+      cutSoon.delete(el);
+      if (!stripOn()) return;
+      hidePartTiles(el);
+      // A neighbour that redrew (finished loading, say) may now start or end somewhere else:
+      // put it back at the edge, unless a slide is under way (that places it when it lands).
+      const sliding = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.classList?.contains('view'));
+      if (el.classList.contains('is-peek') && !sliding) placeStrip();
+    }));
+  };
+  el.addEventListener('scroll', again, true);
+  new MutationObserver(again).observe(el, { childList: true, subtree: true });
 }
 
 /** Leaving the 360 theme: every section back to normal, only the current one showing. */
@@ -339,9 +407,12 @@ function clearStrip() {
     for (const a of v.el.getAnimations()) a.cancel();
     v.el.style.transform = '';
     v.el.style.opacity = '';
-    v.el.style.maskImage = '';
+    v.el.style.clipPath = '';
+    delete v.el.dataset.cutL;
+    delete v.el.dataset.cutR;
+    for (const t of v.el.querySelectorAll('.is-cut')) t.classList.remove('is-cut');
     v.el.inert = false;
-    v.el.classList.remove('is-peek');
+    v.el.classList.remove('is-peek', 'is-peek-left', 'is-peek-right');
     v.el.hidden = v.id !== state.section;
   }
 }
@@ -742,6 +813,7 @@ async function boot() {
   for (const v of [createHome(), createSocial(), createGames(), media.tv, media.music, createStore(), createCollections(), createSystems(), createSettings()]) {
     views[v.id] = v;
     v.el.hidden = true;
+    watchCuts(v.el);
     $('stage').append(v.el);
     // A tab with sub-tabs gets a row of them at the top of each of its pages.
     const subs = subGroup(v.id);

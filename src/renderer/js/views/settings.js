@@ -226,16 +226,58 @@ export function createSettings() {
   }
 
   /** The 360 theme's options, each a switch. */
+  // ---- the 360 theme's options, grouped by where they show
+  // The top-right corner is one choice (it used to be three switches that overrode each other).
+  const CORNER = [
+    ['gamertag', 'Name and gamerscore', 'Your name and gamerscore beside your picture, as on the console. The clock moves to the bottom right.'],
+    ['picture', 'Picture only', 'Just your profile picture. No name, gamerscore or clock.'],
+    ['everything', 'Everything', 'Picture, name, gamerscore and hours played, controller, battery and the clock.'],
+    ['clock', 'Clock and controller only', 'No picture or name: the controller, battery and the clock.'],
+  ];
+  const cornerNow = () => (!x360Option('profile') ? 'clock' : x360Option('pictureOnly') ? 'picture' : x360Option('gamertag') ? 'gamertag' : 'everything');
+  const CORNER_SET = {
+    gamertag: { profile: true, gamertag: true, pictureOnly: false },
+    picture: { profile: true, pictureOnly: true },
+    everything: { profile: true, gamertag: false, pictureOnly: false },
+    clock: { profile: false, gamertag: false, pictureOnly: false },
+  };
+  const setX360 = (patch) => set({ x360: { ...(state.lib.settings.x360 || {}), ...patch } });
+
   async function pickThemeOptions() {
     let selected = null;
+    const toggle = (key, label, sub) => ({ label, sub, value: `t:${key}`, checked: x360Option(key), verb: x360Option(key) ? 'Turn off' : 'Turn on' });
     for (;;) {
+      const corner = CORNER.find(([k]) => k === cornerNow());
       const pick = await menu({
         title: 'Theme options', subtitle: 'Xbox 360 theme', selected,
-        items: X360_OPTIONS.map(([key, label, sub]) => ({ label, value: key, sub, checked: x360Option(key), verb: x360Option(key) ? 'Turn off' : 'Turn on' })),
+        items: [
+          { heading: 'Top of the screen' },
+          { label: 'Section names', sub: 'Where home, games, tv & movies… sit', value: 'tabs', hint: x360Option('centerTabs') ? 'Centred' : 'Left', iconName: 'list', verb: 'Change' },
+          { label: 'Top-right corner', sub: 'Your picture, name, gamerscore and the clock', value: 'corner', hint: corner[1], iconName: 'user', verb: 'Choose' },
+          { heading: 'Bottom of the screen' },
+          { label: 'Button hints', sub: x360Option('fewHints') ? 'Only A, X and Y on the main pages; menus and the player show them all' : 'Every button the page uses', value: 'hints', hint: x360Option('fewHints') ? 'A, X and Y only' : 'All', iconName: 'pad', verb: 'Change' },
+          { heading: 'Tiles and covers' },
+          toggle('glow', 'Lime focus glow', 'The selected tile gets a bright green border and glow and lifts forward'),
+          toggle('names', 'Names on every cover', 'A dark name bar along the bottom of each cover, not only the selected one'),
+          toggle('roomy', 'Roomier covers', 'A little more space between covers'),
+          toggle('scrollCue', 'Position count and edge fade', 'A “12 / 236” count by the games and a soft fade at the right edge'),
+          toggle('flat', 'Flat buttons', 'Show, Search, View and Sort as flat dark tiles instead of white ones'),
+          { heading: 'Background' },
+          toggle('wash', 'Game art wash', 'A faint, blurred wash of the selected game’s art behind the top of the screen'),
+        ],
       });
       if (pick == null) return;
       selected = pick;
-      await set({ x360: { ...(state.lib.settings.x360 || {}), [pick]: !x360Option(pick) } });
+      if (pick.startsWith('t:')) { const key = pick.slice(2); await setX360({ [key]: !x360Option(key) }); continue; }
+      if (pick === 'tabs') { await setX360({ centerTabs: !x360Option('centerTabs') }); continue; }
+      if (pick === 'hints') { await setX360({ fewHints: !x360Option('fewHints') }); continue; }
+      if (pick === 'corner') {
+        const c = await menu({
+          title: 'Top-right corner', subtitle: 'What shows at the top right of the screen', selected: cornerNow(),
+          items: CORNER.map(([k, label, sub]) => ({ label, sub, value: k, checked: k === cornerNow() })),
+        });
+        if (c && c !== cornerNow()) await setX360(CORNER_SET[c]);
+      }
     }
   }
 
@@ -320,7 +362,7 @@ export function createSettings() {
         row({ key: 'theme', label: 'Theme', iconName: 'layers', value: theme[1],
           onSelect: () => set({ theme: THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length][0] }), tip: `${theme[2]}. Select to switch; the accent color applies to every theme.` }),
         x360 && row({ key: 'x360Bg', label: 'Background', iconName: 'image', value: (X360_BACKGROUNDS.find(([k]) => k === x360Background()) || X360_BACKGROUNDS[0])[1], onSelect: pickBackground, tip: 'The 360 theme’s backdrop: the soft grey glow, the 2011 dashboard’s, or a few others' }),
-        x360 && row({ key: 'themeOptions', label: 'Theme options', iconName: 'gear', value: `${X360_OPTIONS.filter(([k]) => x360Option(k)).length} of ${X360_OPTIONS.length} on`, onSelect: pickThemeOptions, tip: 'The 360 theme’s own touches, each one on or off' }),
+        x360 && row({ key: 'themeOptions', label: 'Theme options', iconName: 'gear', onSelect: pickThemeOptions, tip: 'The 360 theme’s own touches, grouped by where they show: the section names and top-right corner, the button hints, tiles and covers, and the background' }),
         row({ key: 'accent', label: 'Accent color', iconName: 'palette', value: s.accent[0].toUpperCase() + s.accent.slice(1), swatch: s.accent,
           onSelect: () => set({ accent: ACCENTS[(ACCENTS.indexOf(s.accent) + 1) % ACCENTS.length] }), tip: 'Cycles through the available accent colors' }),
         heading('Animations'),

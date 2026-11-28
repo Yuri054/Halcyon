@@ -130,7 +130,7 @@ export async function openGuide({ select = null } = {}) {
         !overTask && steamHere && { label: 'Downloads', value: 'downloads', key: 'downloads', iconName: 'download', hint: String(busy) },
         !overTask && { label: 'Storage', value: 'storage', key: 'storage', iconName: 'folder' },
         !overTask && { label: 'Search games', value: 'search', key: 'search', iconName: 'search' },
-        !overTask && { label: 'TV & movies', value: 'go:tv', key: 'go:tv', iconName: 'film' },
+        !overTask && { label: 'Movies & TV', value: 'go:tv', key: 'go:tv', iconName: 'film' },
         !overTask && { label: 'Music', value: 'go:music', key: 'go:music', iconName: 'music' },
         status?.bigPictureOpen && { label: 'Close Steam Big Picture', value: 'leavebpm', key: 'leavebpm', iconName: 'screen' },
         !overTask && steamHere && !status?.bigPictureOpen && { label: 'Steam Big Picture', value: 'openbpm', key: 'openbpm', iconName: 'pad', verb: 'Open' },
@@ -139,7 +139,7 @@ export async function openGuide({ select = null } = {}) {
     if (blade === 'games') {
       const recent = sortGames(visibleGames().filter((g) => g.installed), 'recent').filter((g) => g.lastPlayed).slice(0, 4);
       return [
-        !overTask && gamerscore() > 0 && { label: 'Achievements', value: 'achievements', key: 'achievements', cls: 'row--gs', hint: gamerscore().toLocaleString() },
+        !overTask && gamerscore() > 0 && { label: 'Achievements', value: 'achievements', key: 'achievements', cls: 'row--gs', hint: document.body.classList.contains('hide-gamerscore') ? '' : gamerscore().toLocaleString() },
         ...recent.map((g) => ({ label: g.name, value: `play:${g.id}`, key: `play:${g.id}`, iconName: 'play', hint: fmt.ago(g.lastPlayed).replace(/^Played /, ''), verb: 'Play' })),
         { label: 'All games', value: 'go:games', key: 'go:games', iconName: 'grid', hint: String(visibleGames().length) },
         { label: 'Emulators & systems', value: 'go:systems', key: 'go:systems', iconName: 'chip' },

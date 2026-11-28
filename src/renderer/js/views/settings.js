@@ -252,8 +252,9 @@ export function createSettings() {
         title: 'Theme options', subtitle: 'Xbox 360 theme', selected,
         items: [
           { heading: 'Top of the screen' },
-          { label: 'Section names', sub: 'Where home, games, tv & movies… sit', value: 'tabs', hint: x360Option('centerTabs') ? 'Centred' : 'Left', iconName: 'list', verb: 'Change' },
+          { label: 'Section names', sub: 'Where home, games, movies & tv… sit', value: 'tabs', hint: x360Option('centerTabs') ? 'Centred' : 'Left', iconName: 'list', verb: 'Change' },
           { label: 'Top-right corner', sub: 'Your picture, name, gamerscore and the clock', value: 'corner', hint: corner[1], iconName: 'user', verb: 'Choose' },
+          toggle('gamerscore', 'Show gamerscore', 'At the top right, on the social page, on the Achievements tile and in the Guide'),
           { heading: 'Bottom of the screen' },
           { label: 'Button hints', sub: x360Option('fewHints') ? 'Only A, X and Y on the main pages; menus and the player show them all' : 'Every button the page uses', value: 'hints', hint: x360Option('fewHints') ? 'A, X and Y only' : 'All', iconName: 'pad', verb: 'Change' },
           { heading: 'Tiles and covers' },

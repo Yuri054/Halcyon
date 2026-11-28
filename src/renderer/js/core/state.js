@@ -21,8 +21,9 @@ export const X360_OPTIONS = [
   ['scrollCue', 'Position and edge fade', 'A "12 / 236" count by the list and a soft fade at its right edge'],
   ['wash', 'Game art wash', 'A faint, blurred wash of the selected game’s art behind the top of the screen'],
   ['profile', 'Profile by the clock', 'Your Steam picture and name, with your game count and hours played'],
-  ['centerTabs', 'Centred section names', 'home, games, tv & movies… centred across the top, as on the 2011 dashboard'],
+  ['centerTabs', 'Centred section names', 'home, games, movies & tv… centred across the top, as on the 2011 dashboard'],
   ['gamertag', 'Name and gamerscore', 'Top right: your name and gamerscore beside your picture, as on the console; the clock moves down by the button hints, and the hours, controller, battery and now-playing note go'],
+  ['gamerscore', 'Show gamerscore', 'Your gamerscore at the top right, on the social page, on the Achievements tile and in the Guide'],
   ['fewHints', 'Fewer button hints', 'On the main pages only the A, X and Y hints (Select, Favorite, Options…), as on the console; menus and the player keep all of theirs'],
   ['pictureOnly', 'Just the picture at the top right', 'Only your profile picture up there: no name, score, controller, battery, clock or now-playing note'],
 ];

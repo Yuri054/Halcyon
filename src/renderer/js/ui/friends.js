@@ -5,7 +5,7 @@ import { api, state, game as findGame, fmt } from '../core/state.js';
 import { openPanel, menu } from './dialog.js';
 import { toast } from './toast.js';
 import { app } from '../core/bus.js';
-import { h } from '../core/dom.js';
+import { h, icon } from '../core/dom.js';
 import { artImg } from './art.js';
 
 let snap = { friends: [], signedIn: false, error: null };
@@ -26,6 +26,13 @@ export function friendStatus(f) {
   if (f.status === 'playing') return `Playing ${f.game}`;
   if (f.status === 'offline') return f.lastOnline ? `Offline · ${fmt.ago(f.lastOnline).replace(/^Played /, '')}` : 'Offline';
   return { online: 'Online', busy: 'Busy', away: 'Away', snooze: 'Away' }[f.status] || 'Online';
+}
+
+/** The Community list's status column: "Online", "Away", "Last online 4 days ago". */
+function communityStatus(f) {
+  if (f.status === 'playing' || f.status === 'online') return 'Online';
+  if (f.status === 'offline') return f.lastOnline ? `Last online ${fmt.ago(f.lastOnline).replace(/^Played /, '')}` : 'Offline';
+  return { busy: 'Busy', away: 'Away', snooze: 'Away' }[f.status] || 'Online';
 }
 
 /** One friend as a menu row, with their picture. */
@@ -59,7 +66,11 @@ export async function friendMenu(id, panel = null) {
   if (r && r.ok === false) toast(r.error, { type: 'error', title: f.name });
 }
 
-/** The whole list: in game, online, then offline. */
+/**
+ * The whole list, as the 360's Community screen: a tab strip with "Friends (N Online)", and rows
+ * with the friend's picture, name and game, and a coloured status figure and text on the right.
+ * Y sorts by online status or by name.
+ */
 export async function openFriends() {
   await refreshFriends();
   if (!snap.signedIn) {
@@ -67,33 +78,48 @@ export async function openFriends() {
     return;
   }
   const panel = openPanel();
-  panel.el.classList.add('layer--friends');
+  panel.el.classList.add('layer--friends', 'layer--community');
+  const tabLabel = h('span');
+  const strip = h('div', { class: 'community__tabs' }, h('div', { class: 'community__tab is-on' }, icon('x-people'), tabLabel));
+  panel.el.querySelector('.panel__head')?.after(strip);
+  const order = { playing: 0, online: 0, busy: 1, away: 1, snooze: 1, offline: 2 };
+  let byName = false;
   let selected = null;
   // Live: a change in who's online redraws the list where it is.
   let changed = false;
   const off = onFriends(() => { changed = true; panel.cancel(); });
   for (;;) {
-    const list = snap.friends;
-    const playing = list.filter((f) => f.status === 'playing');
-    const online = list.filter((f) => f.status !== 'playing' && f.status !== 'offline');
-    const offline = list.filter((f) => f.status === 'offline');
+    const list = [...snap.friends].sort((a, b) => (byName ? 0 : order[a.status] - order[b.status]) || (!byName && a.status === 'offline' && b.status === 'offline' ? (b.lastOnline - a.lastOnline) : 0) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+    const on = list.filter((f) => f.status !== 'offline').length;
+    tabLabel.textContent = `Friends (${on} Online)`;
     changed = false;
+    let sortPressed = false;
     const pick = await panel.ask({
-      title: 'friends',
-      subtitle: snap.error ? snap.error : `${playing.length + online.length} of ${list.length} online`,
+      title: 'Community',
+      subtitle: snap.error || '',
       selected,
       items: [
-        playing.length > 0 && { heading: 'In a game' }, ...playing.map(friendRow),
-        online.length > 0 && { heading: 'Online' }, ...online.map(friendRow),
-        offline.length > 0 && { heading: 'Offline' }, ...offline.map(friendRow),
+        ...list.map((f) => ({
+          label: f.name, sub: f.status === 'playing' ? f.game : '', value: `friend:${f.id}`, key: `friend:${f.id}`, art: f.avatar ? [f.avatar] : null,
+          iconName: 'user', hint: communityStatus(f), cls: `row--friend row--community row--friend-${f.status}`, verb: 'Options',
+        })),
         !list.length && { label: snap.error ? 'Couldn’t load your friends' : 'No friends to show', sub: snap.error || 'Your Steam friends appear here', value: 'refresh', iconName: 'refresh' },
+        list.length > 0 && { label: byName ? 'Sorted by name' : 'Sorted by online status', key: 'sort', value: 'sort', iconName: 'list', cls: 'row--sortnote', verb: 'Change sort' },
       ].filter(Boolean),
+      onAction: (action) => { if (action === 'y') { sortPressed = true; panel.cancel(); return true; } return false; },
+      hints: [{ a: 'y', label: 'Change sort' }],
     });
     if (changed) { selected = panel.el.querySelector('.row.is-focused')?.itemValue ?? selected; continue; }
+    if (sortPressed || pick === 'sort') { byName = !byName; selected = pick === 'sort' ? 'sort' : selected; continue; }
     if (pick == null) break;
     selected = pick;
     if (pick === 'refresh') { await api.friends.refresh(); await refreshFriends(); continue; }
-    if (pick.startsWith('friend:')) { if (await friendMenu(pick.slice(7), panel) === 'closed') { off(); return; } }
+    if (pick.startsWith('friend:')) {
+      strip.hidden = true;
+      const r = await friendMenu(pick.slice(7), panel);
+      strip.hidden = false;
+      if (r === 'closed') { off(); return; }
+    }
   }
   off();
   await panel.close();

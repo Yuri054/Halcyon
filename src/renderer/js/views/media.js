@@ -22,7 +22,7 @@ const MUSIC_MODES = [['albums', 'Albums', 'disc'], ['artists', 'Artists', 'user'
 const songTime = (sec) => (sec ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : null);
 const shuffled = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'tv & movies', kind = 'video' } = {}) {
+export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'movies & tv', kind = 'video' } = {}) {
   const music = kind === 'music';
   const scroller = h('div', { class: 'blocks', 'data-scroller': 'x', 'data-focus-group': true, 'data-focus-restore': true });
   const wall = h('div', { class: 'wall', 'data-scroller': 'x', 'data-focus-group': true, 'data-focus-restore': true });

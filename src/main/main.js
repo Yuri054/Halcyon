@@ -918,7 +918,7 @@ if (!app.requestSingleInstanceLock()) {
     handle('friends:open', (kind, id) => {
       id = String(id || '');
       if (!/^\d+$/.test(id)) return { ok: false, error: 'Unknown friend.' };
-      const url = kind === 'join' ? friends.joinLink(id) : kind === 'profile' ? `steam://url/SteamIDPage/${id}` : kind === 'chat' ? `steam://friends/message/${id}` : null;
+      const url = kind === 'join' ? friends.joinLink(id) : kind === 'profile' ? `steam://url/SteamIDPage/${id}` : kind === 'chat' ? `steam://friends/message/${id}` : kind === 'steamFriends' ? 'steam://open/friends' : null;
       if (!url) return { ok: false, error: kind === 'join' ? 'Steam doesn’t say how to join this game.' : 'Unknown request.' };
       const install = (library.raw.steam.installs || [])[0];
       const argv = steam.clientCommand(install && install.kind, install && install.root, url);

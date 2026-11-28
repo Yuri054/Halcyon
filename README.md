@@ -113,7 +113,7 @@ controls report an error and the manager falls back to showing progress only.
 
 ## Media (Jellyfin)
 
-Two sections, **tv & movies** and **music**, play from your own Jellyfin server. Select *Connect
+Two sections, **movies & tv** and **music**, play from your own Jellyfin server. Select *Connect
 to Jellyfin* (on either) and enter the server address, user name and password on the on-screen keyboard; the
 password is used once to sign in and is not stored, and the session token stays in the main
 process (images and streams reach the page through a `jf://` protocol that adds it).
@@ -148,7 +148,7 @@ slides the whole page across.
 
 ## YouTube
 
-**YouTube** (on tv & movies, and as a Home tile you can add) opens YouTube's own TV app, the
+**YouTube** (on movies & tv, and as a Home tile you can add) opens YouTube's own TV app, the
 one smart TVs run, fullscreen on Halcyon's screen. Sign in the TV way: it shows a code to enter
 at yt.be/activate on your phone, so no password is typed into Halcyon; or choose *Watch as
 guest*. The sign-in is kept in its own storage, apart from the rest of Halcyon.
@@ -209,6 +209,9 @@ Outside arranging, **Start** on a game tile opens the game's options.
 With your Steam Web API key (Settings › Steam), Halcyon shows your **Steam friends**: who's in a
 game (and which), who's online, and who's offline and since when, refreshed every minute.
 
+- The **social** tab (between home and games): Friends, Achievements and Steam Friends & Chat on
+  the left, your name, gamerscore and picture in the middle, and the friends online now on the right.
+  The friends list looks like the 360's *Community* screen (Y changes the sort).
 - **Friends** in the Guide (between home and downloads) shows who's on; *All friends* opens the
   list. There's also a **Friends** tile for home and Settings › Accounts › *Friends*.
 - On a friend: **Join** their game when Steam says how (a lobby or server), or **Play** /
@@ -345,7 +348,7 @@ Halcyon started it, and any Steam game window.
 
 ## Sections
 
-The tabs are **home, games, tv & movies, music** and **settings**. Settings has two sub-tabs,
+The tabs are **home, games, movies & tv, music** and **settings**. Settings has two sub-tabs,
 *general* and *systems* (emulators and ROM folders); LT/RT switch between them. LB/RB (and left/right on the tabs) wrap round: past settings is home, and before home is settings. The store and
 collections pages are switched off: nothing in the tabs, Guide or home screen leads to them.
 

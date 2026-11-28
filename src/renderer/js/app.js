@@ -23,13 +23,14 @@ import { createGames } from './views/games.js';
 import { createCollections } from './views/collections.js';
 import { createSystems } from './views/systems.js';
 import { createSettings } from './views/settings.js';
+import { createSocial } from './views/social.js';
 import { openFriends, startFriendNotices } from './ui/friends.js';
 import { askStartScreen } from './ui/startscreen.js';
 
 const $ = (id) => document.getElementById(id);
 // The tabs along the top. Store and collections are switched off (their pages still exist,
 // nothing links to them); systems lives under settings as its second sub-tab.
-const ORDER = ['home', 'games', 'tv', 'music', 'settings'];
+const ORDER = ['home', 'social', 'games', 'tv', 'music', 'settings'];
 // Systems (emulators and ROM folders) is reached from Settings › Library; it has no sub-tab.
 const SUBTABS = {};
 const TAB_OF = { systems: 'settings' };
@@ -139,6 +140,7 @@ function applySettings() {
   // The 360 theme's options are classes on <body> (x360-glow, x360-names, ...).
   for (const [key] of X360_OPTIONS) document.body.classList.toggle(`x360-${key}`, x360Option(key));
   document.body.dataset.xbg = x360Background();
+  document.body.classList.toggle('hide-gamerscore', document.body.dataset.theme === 'x360' && !x360Option('gamerscore'));
   setSounds(s.sounds !== false);
   renderProfile();
 }
@@ -593,8 +595,8 @@ async function boot() {
   applySettings();
   startFriendNotices();
 
-  const media = { tv: createMedia({ id: 'tv', label: 'tv & movies', kind: 'video' }), music: createMedia({ id: 'music', label: 'music', kind: 'music' }) };
-  for (const v of [createHome(), createGames(), media.tv, media.music, createStore(), createCollections(), createSystems(), createSettings()]) {
+  const media = { tv: createMedia({ id: 'tv', label: 'movies & tv', kind: 'video' }), music: createMedia({ id: 'music', label: 'music', kind: 'music' }) };
+  for (const v of [createHome(), createSocial(), createGames(), media.tv, media.music, createStore(), createCollections(), createSystems(), createSettings()]) {
     views[v.id] = v;
     v.el.hidden = true;
     $('stage').append(v.el);

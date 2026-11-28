@@ -1245,3 +1245,5 @@ body[data-theme='x360'].x360-pictureOnly.x360-profile .profile:not([hidden]) { m
 body[data-theme='x360'].x360-pictureOnly .profile__pic { width: 4.4vh; height: 4.4vh; }
 /* With the taller centred names, the covers size to the room left so both rows fit above the hints. */
 body[data-theme='x360'].x360-centerTabs .view--games .wall.wall--covers { --row: min(18.7rem, 25.4vh); grid-template-rows: repeat(2, var(--row)); grid-auto-columns: calc(var(--row) * 0.6663); }
+/* Games: no "my games" title in the top left; the bar keeps its buttons on the right. */
+[data-theme='x360'] .games__title > * { display: none; }

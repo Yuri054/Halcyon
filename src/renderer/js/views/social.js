@@ -3,7 +3,8 @@
 // avatar there); on the right, friends who are online now, with what they're playing.
 import { h, icon } from '../core/dom.js';
 import * as focus from '../core/focus.js';
-import { api, state, x360Option } from '../core/state.js';
+import { api, state } from '../core/state.js';
+import { sfx } from '../core/sfx.js';
 import { app } from '../core/bus.js';
 import { actionTile } from '../ui/tile.js';
 import { toast } from '../ui/toast.js';
@@ -38,7 +39,7 @@ export function createSocial() {
         onSelect: async () => { const r = await api.friends.open('steamFriends', '0').catch((err) => ({ ok: false, error: err.message })); if (r && r.ok === false) toast(r.error, { type: 'error', title: 'Steam' }); } }));
     const me = h('div', { class: 'social__me' },
       h('div', { class: 'social__name' }, p?.name || 'Player'),
-      x360Option('gamerscore') && score > 0 && h('div', { class: 'social__score' }, h('span', null, score.toLocaleString()), h('b', null, 'G')),
+      score > 0 && h('div', { class: 'social__score' }, h('span', null, score.toLocaleString()), h('b', null, 'G')),
       h('div', { class: 'social__pic' }, p?.avatar ? h('img', { src: p.avatar, alt: '' }) : icon('user')));
     const right = h('div', { class: 'social__online' },
       h('h3', { class: 'block__title' }, signedIn ? (online.length ? `online now · ${online.length}` : 'no friends online') : 'friends'),
@@ -65,6 +66,20 @@ export function createSocial() {
     defaultFocus: () => scroller.querySelector('[data-focus]'),
     onAction(action, target) {
       if (action === 'y' && target?.dataset.friend) { friendMenu(target.dataset.friend); return true; }
+      // Your name and picture sit between the tiles and your friends, with nothing to stop on, so
+      // left and right jump across them to whichever tile on the other side is level with this one.
+      const fromTiles = target?.closest('.social__tiles');
+      const fromFriend = action === 'left' && target?.dataset.friend && target.offsetLeft <= target.parentElement.firstElementChild.offsetLeft;
+      if ((fromTiles && action === 'right') || fromFriend) {
+        const pool = [...scroller.querySelectorAll(fromTiles ? '.social__friend' : '.social__tiles [data-focus]')];
+        if (!pool.length) { sfx.edge(); return true; }
+        const y = target.getBoundingClientRect().top + target.offsetHeight / 2;
+        const firstCol = fromTiles ? pool.filter((t) => t.offsetLeft === pool[0].offsetLeft) : pool;
+        const near = firstCol.reduce((a, b) => (Math.abs(b.getBoundingClientRect().top + b.offsetHeight / 2 - y) < Math.abs(a.getBoundingClientRect().top + a.offsetHeight / 2 - y) ? b : a));
+        focus.focus(near, { layer: focus.base() });
+        sfx.move();
+        return true;
+      }
       return false;
     },
     hints: (target) => (target?.dataset.friend ? [{ a: 'accept', label: 'Options' }] : [{ a: 'accept', label: 'Select' }]),

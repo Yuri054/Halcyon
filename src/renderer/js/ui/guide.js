@@ -139,7 +139,7 @@ export async function openGuide({ select = null } = {}) {
     if (blade === 'games') {
       const recent = sortGames(visibleGames().filter((g) => g.installed), 'recent').filter((g) => g.lastPlayed).slice(0, 4);
       return [
-        !overTask && gamerscore() > 0 && { label: 'Achievements', value: 'achievements', key: 'achievements', cls: 'row--gs', hint: document.body.classList.contains('hide-gamerscore') ? '' : gamerscore().toLocaleString() },
+        !overTask && gamerscore() > 0 && { label: 'Achievements', value: 'achievements', key: 'achievements', cls: 'row--gs', hint: gamerscore().toLocaleString() },
         ...recent.map((g) => ({ label: g.name, value: `play:${g.id}`, key: `play:${g.id}`, iconName: 'play', hint: fmt.ago(g.lastPlayed).replace(/^Played /, ''), verb: 'Play' })),
         { label: 'All games', value: 'go:games', key: 'go:games', iconName: 'grid', hint: String(visibleGames().length) },
         { label: 'Emulators & systems', value: 'go:systems', key: 'go:systems', iconName: 'chip' },

@@ -1234,6 +1234,11 @@ body[data-theme='x360'].x360-centerTabs #tabs { position: absolute; left: 50%; b
 /* The others thin and pale; the current one solid white and heavier. */
 body[data-theme='x360'].x360-centerTabs .tab { font-size: 4.6vh; line-height: 1.15; font-weight: 300; color: rgba(255, 255, 255, 0.55); }
 body[data-theme='x360'].x360-centerTabs .tab.is-active { font-weight: 400; color: #fff; }
+/* With the tabs centred, the home page sits centred under them too; the search tab still peeks in
+   at the left edge and the next page at the right, as before. */
+body[data-theme='x360'].x360-centerTabs .view--home .blocks { --shift: max(0px, calc((100vw - var(--page)) / 2 - var(--gutter))); }
+body[data-theme='x360'].x360-centerTabs .view--home .block--metro:not(.block--page2) { margin-left: var(--shift); }
+body[data-theme='x360'].x360-centerTabs .view--home .block--page2 { margin-left: max(7rem, calc(100vw - var(--gutter) * 2 - var(--page) + 2.5rem - var(--shift))); }
 body[data-theme='x360'].x360-centerTabs .tab.is-focused { font-weight: 400; }
 body[data-theme='x360'].x360-pictureOnly #top .nowplaying,
 body[data-theme='x360'].x360-pictureOnly #pads,

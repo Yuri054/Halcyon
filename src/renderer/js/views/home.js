@@ -29,7 +29,7 @@ const TILES = {
   steam: { label: 'Steam', iconName: 'cloud', count: (g) => g.filter((x) => x.source === 'steam').length, go: () => app.go('games', { filter: 'steam', enter: true }) },
   emulated: { label: 'Emulated', iconName: 'chip', count: (g) => g.filter((x) => x.source === 'emulator').length, go: () => app.go('games', { filter: 'emulated', enter: true }) },
   ports: { label: 'PC ports', iconName: 'pad', count: (g) => g.filter((x) => x.source === 'port').length, go: () => app.go('games', { filter: 'ports', enter: true }) },
-  achievements: { label: 'Achievements', iconName: 'trophy', count: () => (document.body.classList.contains('hide-gamerscore') ? undefined : gamerscore() || undefined), go: () => app.achievements?.() },
+  achievements: { label: 'Achievements', iconName: 'trophy', count: () => gamerscore() || undefined, go: () => app.achievements?.() },
   tv: { label: 'Movies & TV', iconName: 'film', go: () => app.go('tv', { enter: true }) },
   music: { label: 'Music', iconName: 'music', go: () => app.go('music', { enter: true }) },
   friends: { label: 'Friends', iconName: 'x-people', count: () => onlineFriends().length || undefined, go: openFriends },

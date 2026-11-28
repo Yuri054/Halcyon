@@ -1241,6 +1241,9 @@ body[data-theme='x360'].x360-pictureOnly #top .status__time,
 body[data-theme='x360'].x360-pictureOnly .profile__text { display: none; }
 /* Just the picture: small and high in the corner, above the names. */
 body[data-theme='x360'].x360-pictureOnly #top .status { position: absolute; top: 5.5vh; right: var(--gutter); }
+/* Centred names with the full profile, controller and clock: those go up into the top corner too,
+   above the names, so the two never run into each other. */
+body[data-theme='x360'].x360-centerTabs:not(.x360-pictureOnly) #top .status { position: absolute; top: 3.2vh; right: var(--gutter); }
 body[data-theme='x360'].x360-pictureOnly.x360-profile .profile:not([hidden]) { margin-right: 0; }
 body[data-theme='x360'].x360-pictureOnly .profile__pic { width: 4.4vh; height: 4.4vh; }
 /* With the taller centred names, the covers size to the room left so both rows fit above the hints. */

@@ -662,7 +662,9 @@ body[data-theme='x360'] { background: var(--bg); }
 [data-theme='x360'] .tile__mosaic { opacity: 0.35; }
 
 /* Games wall: covers with the name strip when selected. */
-[data-theme='x360'] .wall { gap: 0.4rem; grid-template-rows: repeat(2, 19.6rem); grid-auto-columns: 13.06rem; padding-top: 1.2rem; }
+/* Covers a touch smaller than the rails' tiles, so both rows fit above the hints with room for
+   the selected one to grow (and its shadow) without being cut off at the bottom. */
+[data-theme='x360'] .wall { gap: 0.4rem; grid-template-rows: repeat(2, 18.7rem); grid-auto-columns: 12.46rem; padding-top: 1.2rem; padding-bottom: 2.2rem; }
 [data-theme='x360'] .chip { background: rgba(255, 255, 255, 0.2); color: #fff; }
 [data-theme='x360'] .chip.is-active { background: var(--x-tile-green); color: #fff; }
 [data-theme='x360'] .chip.is-focused { background: #fff; color: #262626; box-shadow: 0 0.4rem 1rem rgba(0, 0, 0, 0.25); transform: scale(1.06); }

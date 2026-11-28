@@ -1224,3 +1224,12 @@ body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-active { background: 
 body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-focused { background: linear-gradient(180deg, var(--x-bar-hi), var(--x-bar) 50%, var(--x-bar-lo)); box-shadow: 0 0 1rem rgba(140, 198, 63, 0.5); transform: scale(1.05); }
 [data-theme='x360'] .xsettings__bar { margin: 0 0 1.2rem 7rem; }
 [data-theme='x360'] .xsgrid { justify-content: center; }
+
+/* Theme options: the section names centred over the page, and only the picture at the top right. */
+body[data-theme='x360'].x360-centerTabs #top { position: relative; }
+body[data-theme='x360'].x360-centerTabs #tabs { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); white-space: nowrap; }
+body[data-theme='x360'].x360-pictureOnly #top .nowplaying,
+body[data-theme='x360'].x360-pictureOnly #pads,
+body[data-theme='x360'].x360-pictureOnly #top .status__time,
+body[data-theme='x360'].x360-pictureOnly .profile__text { display: none; }
+body[data-theme='x360'].x360-pictureOnly.x360-profile .profile:not([hidden]) { margin-right: 0; }

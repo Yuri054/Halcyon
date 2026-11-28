@@ -21,6 +21,8 @@ export const X360_OPTIONS = [
   ['scrollCue', 'Position and edge fade', 'A "12 / 236" count by the list and a soft fade at its right edge'],
   ['wash', 'Game art wash', 'A faint, blurred wash of the selected game’s art behind the top of the screen'],
   ['profile', 'Profile by the clock', 'Your Steam picture and name, with your game count and hours played'],
+  ['centerTabs', 'Centred section names', 'home, games, tv & movies… centred across the top, as on the 2011 dashboard'],
+  ['pictureOnly', 'Just the picture at the top right', 'Only your profile picture up there: no name, score, controller, battery, clock or now-playing note'],
 ];
 export const x360Option = (key) => (state.lib.settings.x360 || {})[key] !== false;
 

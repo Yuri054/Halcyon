@@ -54,6 +54,8 @@ function renderHints() {
     const inTabs = target && $('tabs').contains(target);
     hints = inTabs ? [{ a: 'accept', label: 'Enter' }] : (views[state.section].hints(target) || []);
     hints = [...hints, subGroup(state.section) && !hints.some((x) => x.a === 'lt') && { a: 'lt', b: 'rt', label: subGroup(state.section).map((x) => x[1]).join(' / ') }, { a: 'lb', b: 'rb', label: 'Section' }, state.section === 'home' ? { a: 'back', label: 'Guide' } : { a: 'back', label: 'Back' }].filter(Boolean);
+    // 360 theme option: only the face buttons (A, X, Y), as the console showed on its pages.
+    if (document.body.dataset.theme === 'x360' && x360Option('fewHints')) hints = hints.filter((x) => ['accept', 'x', 'y'].includes(x.a) && !x.b);
   }
   $('hints').replaceChildren(...hints.map((hint) => h('div', { class: 'hint' },
     h('span', { class: `glyph glyph--${hint.a}` }, input.glyph(hint.a)),

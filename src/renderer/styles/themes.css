@@ -1226,10 +1226,22 @@ body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-focused { background:
 [data-theme='x360'] .xsgrid { justify-content: center; }
 
 /* Theme options: the section names centred over the page, and only the picture at the top right. */
-body[data-theme='x360'].x360-centerTabs #top { position: relative; }
-body[data-theme='x360'].x360-centerTabs #tabs { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); white-space: nowrap; }
+/* Centred names sized and spaced like the 2011 dashboard's: big, spread wide, sitting just over
+   the page (measured against it as shares of the screen). */
+body[data-theme='x360'].x360-centerTabs #top { position: relative; height: 21vh; }
+body[data-theme='x360'].x360-centerTabs #stage { top: 21vh; }
+body[data-theme='x360'].x360-centerTabs #tabs { position: absolute; left: 50%; bottom: 1.2vh; transform: translateX(-50%); white-space: nowrap; gap: 2.9vw; }
+/* The others thin and pale; the current one solid white and heavier. */
+body[data-theme='x360'].x360-centerTabs .tab { font-size: 4.6vh; line-height: 1.15; font-weight: 300; color: rgba(255, 255, 255, 0.55); }
+body[data-theme='x360'].x360-centerTabs .tab.is-active { font-weight: 500; color: #fff; }
+body[data-theme='x360'].x360-centerTabs .tab.is-focused { font-weight: 500; }
 body[data-theme='x360'].x360-pictureOnly #top .nowplaying,
 body[data-theme='x360'].x360-pictureOnly #pads,
 body[data-theme='x360'].x360-pictureOnly #top .status__time,
 body[data-theme='x360'].x360-pictureOnly .profile__text { display: none; }
+/* Just the picture: small and high in the corner, above the names. */
+body[data-theme='x360'].x360-pictureOnly #top .status { position: absolute; top: 5.5vh; right: var(--gutter); }
 body[data-theme='x360'].x360-pictureOnly.x360-profile .profile:not([hidden]) { margin-right: 0; }
+body[data-theme='x360'].x360-pictureOnly .profile__pic { width: 4.4vh; height: 4.4vh; }
+/* With the taller centred names, the covers size to the room left so both rows fit above the hints. */
+body[data-theme='x360'].x360-centerTabs .view--games .wall.wall--covers { --row: min(18.7rem, 25.4vh); grid-template-rows: repeat(2, var(--row)); grid-auto-columns: calc(var(--row) * 0.6663); }

@@ -155,10 +155,14 @@ function renderProfile() {
   const hours = Math.round(state.lib.games.reduce((n, g) => n + (g.playtimeMin || 0), 0) / 60);
   // The score: achievements unlocked (like a Gamerscore), else hours played.
   const unlocked = gamerscore();
+  // The score in parts: the main number, the G, and the extra (hours or games), so the theme
+  // can show just "name / 23,266 G" beside the picture, as the console did.
   el.replaceChildren(
     h('div', { class: 'profile__pic' }, p.avatar ? h('img', { src: p.avatar, alt: '' }) : icon('user')),
     h('div', { class: 'profile__text' }, h('div', { class: 'profile__name' }, p.name || 'Player'),
-      h('div', { class: 'profile__score' }, h('b', null, 'G'), unlocked ? ` ${unlocked.toLocaleString()} · ${hours.toLocaleString()} h` : ` ${hours.toLocaleString()} h · ${games} games`)));
+      h('div', { class: 'profile__score' }, h('b', null, 'G'),
+        h('span', { class: 'profile__gs' }, unlocked ? unlocked.toLocaleString() : `${hours.toLocaleString()} h`),
+        h('span', { class: 'profile__extra' }, unlocked ? ` · ${hours.toLocaleString()} h` : ` · ${games} games`))));
 }
 
 // ---------------------------------------------------------------- sections

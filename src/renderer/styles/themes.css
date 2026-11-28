@@ -1250,3 +1250,19 @@ body[data-theme='x360'].x360-pictureOnly .profile__pic { width: 4.4vh; height: 4
 body[data-theme='x360'].x360-centerTabs .view--games .wall.wall--covers { --row: min(18.7rem, 25.4vh); grid-template-rows: repeat(2, var(--row)); grid-auto-columns: calc(var(--row) * 0.6663); }
 /* Games: no "my games" title in the top left; the bar keeps its buttons on the right. */
 [data-theme='x360'] .games__title > * { display: none; }
+
+/* Theme option "Name and gamerscore": the name over "23,266 G", right-aligned beside the picture
+   (picture on the right), as on the console. The clock goes down to the bottom right, on the
+   hints' line; hours, controller, battery and the now-playing note are left out. */
+.profile__score { display: flex; align-items: center; gap: 0.3rem; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly).x360-profile .profile:not([hidden]) { flex-direction: row-reverse; gap: 0.9rem; margin-right: 0; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) .profile__text { text-align: right; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) .profile__name { font-size: 1.35rem; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) .profile__score { justify-content: flex-end; font-size: 1.05rem; opacity: 1; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) .profile__score b { order: 2; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) .profile__extra,
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #pads,
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #top .nowplaying { display: none; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #top .status__time { position: fixed; right: var(--gutter); bottom: 2.4rem; display: flex; align-items: baseline; gap: 0.7rem; z-index: 5; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #clock { font-size: 1.5rem; }
+body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #date { font-size: 0.95rem; }

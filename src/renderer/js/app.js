@@ -182,6 +182,7 @@ function go(section, { filter, enter = false, focusKey = null, quiet = false } =
     const dir = tabOf(section) === tabOf(state.section) && subs
       ? (subs.findIndex((x) => x[0] === section) > subs.findIndex((x) => x[0] === state.section) ? 'right' : 'left')
       : ORDER.indexOf(tabOf(section)) > ORDER.indexOf(tabOf(state.section)) ? 'right' : 'left';
+    const leaving = views[state.section]?.el;
     for (const v of Object.values(views)) {
       v.el.hidden = v.id !== section;
     }
@@ -189,7 +190,7 @@ function go(section, { filter, enter = false, focusKey = null, quiet = false } =
     state.section = section;
     lastSectionAt = performance.now();
     views[section].render();
-    flash(views[section].el, `view--from-${dir}`);
+    slideSections(leaving, views[section].el, dir);
     for (const tab of $('tabs').children) tab.classList.toggle('is-active', tab.dataset.section === tabOf(section));
     api.ui.set({ section });
     if (!quiet) sfx.section(dir);
@@ -206,6 +207,48 @@ function go(section, { filter, enter = false, focusKey = null, quiet = false } =
     }
   }
   refreshChrome();
+}
+
+/**
+ * Moving between sections: the one you're leaving slides off one side while the next slides in
+ * from the other, as one strip, the way the 360's dashboard did, rather than the new one popping
+ * in on its own.
+ */
+let sliding = null;
+function slideSections(from, to, dir) {
+  if (sliding) sliding.finish();
+  if (!from || from === to) return;
+  from.hidden = false;
+  // Home and social: home shows social's tiles faded at its right edge, so slide by exactly the
+  // gap between that preview and the real tiles; the preview becomes the page.
+  const [left, right] = dir === 'right' ? [from, to] : [to, from];
+  const peek = left.querySelector('.nextpeek__tiles')?.getBoundingClientRect();
+  const real = right.querySelector('.social__tiles')?.getBoundingClientRect();
+  const dist = (peek && real ? Math.round(peek.left - real.left) : Math.round(window.innerWidth * 0.82)) * (dir === 'right' ? 1 : -1);
+  const timing = { duration: 380, easing: 'cubic-bezier(.22,.75,.25,1)' };
+  from.classList.add('is-leaving-view');
+  from.inert = true;
+  document.body.classList.add('is-sliding');
+  const out = from.animate([
+    { transform: 'translateX(0)', opacity: 1 },
+    { transform: `translateX(${-dist}px)`, opacity: 0.25 },
+  ], { ...timing, fill: 'forwards' });
+  const into = to.animate([
+    { transform: `translateX(${dist}px)`, opacity: 0.25 },
+    { transform: 'translateX(0)', opacity: 1 },
+  ], timing);
+  const done = () => {
+    if (sliding !== run) return;
+    sliding = null;
+    out.cancel();
+    from.classList.remove('is-leaving-view');
+    from.inert = false;
+    document.body.classList.remove('is-sliding');
+    if (state.section !== Object.keys(views).find((k) => views[k].el === from)) from.hidden = true;
+  };
+  const run = { finish() { into.finish(); done(); } };
+  sliding = run;
+  out.finished.then(done, done);
 }
 
 function buildTabs() {

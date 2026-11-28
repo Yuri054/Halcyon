@@ -870,7 +870,10 @@ body[data-theme='x360'][data-input='pad']:has(.layer--guide:not(.is-closing)) .g
   flex: none; cursor: pointer; opacity: 0.32;
   margin-left: max(7rem, calc(100vw - var(--gutter) * 2 - var(--page) + 2.5rem));
 }
-[data-theme='x360'] .nextpeek__tiles { display: grid; grid-template-columns: calc(var(--row) * 1.45); grid-template-rows: repeat(3, var(--row)); gap: var(--tg); }
+/* Sized exactly like the social page's tiles, so sliding over to social carries it into place. */
+[data-theme='x360'] .nextpeek__tiles { display: grid; grid-template-columns: 19rem; grid-auto-rows: 10.6rem; gap: 0.4rem; }
+[data-theme='x360'] .block--nextpeek { transition: opacity 0.2s; margin-top: -0.6rem; }
+body.is-sliding .block--nextpeek { opacity: 0; transition: none; }
 [data-theme='x360'] .nextpeek__tiles > .tile { width: auto; height: auto; min-width: 0; }
 /* The search tab peeking in from the left edge, as on the console. */
 [data-theme='x360'] .block--peek { align-self: center; margin-left: calc(-1 * var(--gutter) - 0.4rem); margin-right: 3.4rem; }

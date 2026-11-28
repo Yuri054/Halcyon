@@ -18,7 +18,10 @@ export function createSettings() {
   const scroller = h('div', { class: 'blocks blocks--cards', 'data-scroller': 'x', 'data-focus-group': true, 'data-focus-restore': true });
   // The 360 theme shows settings like the console: a list on the left (first the categories,
   // then a category's settings) and a "Current Setting" panel on the right.
-  const xsTitle = h('h2', { class: 'xsettings__title' });
+  // The bar, as on games: a big title and a line under it.
+  const barTitle = h('span');
+  const barSub = h('small');
+  const xsTitle = h('div', { class: 'pagebar xsettings__bar' }, h('div', { class: 'pagebar__title' }, barTitle, barSub));
   const xsList = h('div', { class: 'xsettings__list', 'data-scroller': 'y', 'data-focus-group': true, 'data-focus-restore': true });
   const xsHead = h('div', { class: 'xsettings__infohead' });
   const xsValue = h('div', { class: 'xsettings__value' });
@@ -66,7 +69,8 @@ export function createSettings() {
     scroller.hidden = true;
     xs.hidden = false;
     const front = !openCat || !cards.some((c) => c.dataset.cat === openCat);
-    xsTitle.hidden = front;
+    barTitle.textContent = 'settings';
+    barSub.textContent = 'Choose a category';
     xsGrid.hidden = !front;
     xsBox.hidden = front;
     if (front) {
@@ -83,7 +87,8 @@ export function createSettings() {
       xsGrid.replaceChildren(...tiles);
       return;
     }
-    xsTitle.textContent = `${CAT_LABEL[openCat] || cap(openCat)} Settings`;
+    barTitle.textContent = `${(CAT_LABEL[openCat] || cap(openCat)).toLowerCase()} settings`;
+    barSub.textContent = CAT_TEXT[openCat] || '';
     xsList.replaceChildren(...cards.find((c) => c.dataset.cat === openCat).querySelectorAll('.card > .row, .card > .row-heading'));
     showInfo(focus.base().current && xs.contains(focus.base().current) ? focus.base().current : xsList.querySelector('[data-focus]'));
   }
@@ -515,6 +520,17 @@ export function createSettings() {
   api.on('library:changed', () => { if (!el.hidden) refreshHome(); });
   api.app.info().then((i) => { info = i; if (!el.hidden) render(); });
   api.system.status().then((st) => { autostart = Boolean(st.autostart); if (!el.hidden) render(); }).catch(() => {});
+
+  /** Open settings on one category, with a row selected (systems comes back to Library this way). */
+  app.settingsCategory = (cat, rowKey = null) => {
+    app.go('settings', { enter: true });
+    if (document.body.dataset.theme !== 'x360') return;
+    openCat = cat;
+    render();
+    const row = (rowKey && focus.byKey(xsList, rowKey)) || xsList.querySelector('[data-focus]');
+    if (row) focus.focus(row, { layer: focus.base() });
+    app.refreshChrome();
+  };
 
   return {
     id: 'settings',

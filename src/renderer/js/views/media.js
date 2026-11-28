@@ -258,32 +258,45 @@ export function createMedia({ id: sectionId = 'tv', label: sectionLabel = 'tv & 
   function renderLibrary() {
     scroller.hidden = true;
     wallView.hidden = false;
-    const chip = (id, label) => {
-      const c = h('div', { class: `chip${(library.genre || '') === id ? ' is-active' : ''}`, 'data-focus': true, 'data-key': `mg:${id}`, 'data-genre': id }, label);
-      c.addEventListener('click', () => pickGenre(id));
-      return c;
-    };
-    const modeChip = ([id, label, iconName]) => {
-      const c = h('div', { class: `chip chip--mode${library.mode === id ? ' is-active' : ''}`, 'data-focus': true, 'data-key': `mm:${id}`, 'data-mode': id }, icon(iconName), h('span', null, label));
-      c.addEventListener('click', () => pickMode(id));
-      return c;
-    };
+    // The bar, as on games: the library's name and count on the left; what's shown, the genre,
+    // search and sort as buttons on the right, each picked from a menu.
     const music = isMusic(library.lib);
     const showGenres = library.genres.length && (!music || library.mode === 'albums');
     const video = !music && library.lib.id !== 'search';
-    const tool = (key, label, iconName, on, fn) => { const c = h('div', { class: `chip chip--mode${on ? ' is-active' : ''}`, 'data-focus': true, 'data-key': key }, icon(iconName), h('span', null, label)); c.addEventListener('click', fn); return c; };
-    const chips = h('div', { class: 'chips', 'data-scroller': 'x', 'data-focus-group': true, 'data-focus-restore': true },
-      ...(video ? [tool('mv:sort', `Sort: ${SORTS_MEDIA.find(([v]) => v === wallSort)[1]}`, 'clock', wallSort !== 'name', pickSort),
-        tool('mv:unwatched', 'Unwatched only', 'eyeOff', wallUnwatched, toggleUnwatched), h('span', { class: 'chips__rule' })] : []),
-      ...(music ? MUSIC_MODES.map(modeChip) : []),
-      ...(music && showGenres ? [h('span', { class: 'chips__rule' })] : []),
-      ...(showGenres ? [chip('', 'All genres'), ...library.genres.map((g) => chip(g.id, g.name))] : []));
+    const tool = (key, label, iconName, on, fn) => {
+      const c = h('div', { class: `chip${on ? ' is-active' : ''}`, 'data-focus': true, 'data-key': key }, icon(iconName), h('span', null, label));
+      c.addEventListener('click', fn);
+      return c;
+    };
+    const mode = MUSIC_MODES.find((m) => m[0] === library.mode);
+    const genreName = library.genre ? (library.genres.find((g) => g.id === library.genre)?.name || 'Genre') : 'All genres';
     const libName = library.lib.collection === 'tvshows' ? 'TV shows' : library.lib.name;
-    wallHead.replaceChildren(h('div', { class: 'media__crumb' }, icon(LIB_ICON[library.lib.collection] || 'layers'), h('span', null, libName),
-      h('small', null, `${library.total}${wallUnwatched ? ' unwatched' : ''}`)), chips);
+    const what = music ? (mode ? mode[1].toLowerCase() : 'music') : libName.toLowerCase();
+    const tools = h('div', { class: 'tools', 'data-focus-group': true },
+      music && mode && tool('mt:show', `Show: ${mode[1]}`, mode[2], false, pickModeMenu),
+      showGenres && tool('mt:genre', `Genre: ${genreName}`, 'layers', Boolean(library.genre), pickGenreMenu),
+      library.lib.id !== 'search' && tool('mt:search', 'Search', 'search', false, search),
+      video && tool('mv:sort', `Sort: ${SORTS_MEDIA.find(([v]) => v === wallSort)[1]}`, 'clock', false, pickSort),
+      video && tool('mv:unwatched', 'Unwatched only', 'eyeOff', wallUnwatched, toggleUnwatched));
+    wallHead.classList.add('pagebar');
+    wallHead.replaceChildren(
+      h('div', { class: 'pagebar__title' }, h('span', null, library.lib.id === 'search' ? 'search' : what),
+        h('small', null, `${library.lib.id === 'search' ? '' : `${libName} · `}${library.total}${wallUnwatched ? ' unwatched' : ''}`)),
+      tools);
     wall.classList.toggle('wall--square', music || library.items.some((it) => it.type === 'MusicAlbum'));
     wall.replaceChildren(...(library.items.length ? library.items.map((it, n) => mediaTile(it, 'cover', n))
       : [actionTile({ key: 'mx:none', iconName: LIB_ICON[library.lib.collection] || 'layers', tone: 'glass', label: library.mode === 'playlists' ? 'No playlists yet' : 'Nothing here', sub: library.mode === 'playlists' ? 'Make one in Jellyfin and it shows up here.' : null })]));
+  }
+  /** Show: albums, artists or playlists (music). */
+  async function pickModeMenu() {
+    const pick = await menu({ title: 'Show', items: MUSIC_MODES.map(([id, label, iconName]) => ({ label, value: id, iconName, checked: library.mode === id })) });
+    if (pick) { await pickMode(pick); focus.focusKey('mt:show', { layer: focus.base() }); }
+  }
+  /** Genre: all, or one. */
+  async function pickGenreMenu() {
+    const cur = library.genre || '';
+    const pick = await menu({ title: 'Genre', selected: cur, items: [{ label: 'All genres', value: '', iconName: 'layers', checked: !cur }, ...library.genres.map((g) => ({ label: g.name, value: g.id, iconName: 'music', checked: g.id === cur }))] });
+    if (pick != null && pick !== cur) { await pickGenre(pick); focus.focusKey('mt:genre', { layer: focus.base() }); }
   }
   async function pickGenre(id) {
     if (!library || library.lib.id === 'search') return;

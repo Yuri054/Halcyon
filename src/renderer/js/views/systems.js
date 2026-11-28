@@ -235,6 +235,8 @@ export function createSystems() {
     render,
     defaultFocus: () => scroller.querySelector('[data-focus]'),
     onAction: () => false,
+    // Back to where it's opened from: Settings › Library.
+    onBack() { if (app.settingsCategory) { app.settingsCategory('library', 'systems'); return true; } return false; },
     hints: () => [{ a: 'accept', label: 'Configure' }],
     context(target) {
       const key = target?.dataset.key || '';

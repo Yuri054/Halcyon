@@ -1208,3 +1208,18 @@ body[data-theme='x360'][data-xbg='dusk'] #bg {
 [data-theme='x360'] .media__front.media__front--music { grid-template-rows: repeat(6, calc((40.4rem - 5 * 0.4rem) / 6)); }
 [data-theme] .media__front.media__front--music > .tile { width: auto; height: auto; min-width: 0; min-height: 0; aspect-ratio: auto; }
 [data-theme] .media__front.media__front--music > .tile .tile__body { position: absolute; inset: 0; }
+
+/* 360: the page bar looks the same on every page (games' own rules, for the others too). */
+[data-theme='x360'] .pagebar__title { color: #fff; text-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.25); }
+[data-theme='x360'] .pagebar__title span { font-size: 2.6rem; }
+[data-theme='x360'] .pagebar__title small { color: rgba(255, 255, 255, 0.85); }
+[data-theme='x360'] .pagebar .tools .chip { background: rgba(255, 255, 255, 0.9); color: #333; font-size: 1rem; padding: 0.55rem 1.1rem; }
+[data-theme='x360'] .pagebar .tools .chip .icon { color: var(--x-tile-green); }
+[data-theme='x360'] .pagebar .tools .chip.is-active { background: #fff; box-shadow: inset 0 -0.2rem 0 var(--x-tile-green); }
+[data-theme='x360'] .pagebar .tools .chip.is-focused { background: linear-gradient(180deg, var(--x-bar-hi), var(--x-bar) 50%, var(--x-bar-lo)); color: #fff; }
+[data-theme='x360'] .pagebar .tools .chip.is-focused .icon { color: #fff; }
+body[data-theme='x360'].x360-flat .pagebar .tools .chip { border-radius: 0; background: rgba(40, 40, 40, 0.42); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); text-shadow: 0 0.08rem 0.2rem rgba(0, 0, 0, 0.3); backdrop-filter: blur(0.4rem); }
+body[data-theme='x360'].x360-flat .pagebar .tools .chip .icon { color: #fff; }
+body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-active { background: rgba(40, 40, 40, 0.55); box-shadow: inset 0 -0.22rem 0 #9bc848, inset 0 0 0 1px rgba(255, 255, 255, 0.4); }
+body[data-theme='x360'].x360-flat .pagebar .tools .chip.is-focused { background: linear-gradient(180deg, var(--x-bar-hi), var(--x-bar) 50%, var(--x-bar-lo)); box-shadow: 0 0 1rem rgba(140, 198, 63, 0.5); transform: scale(1.05); }
+[data-theme='x360'] .xsettings__bar { margin: 0 0 1.2rem 7rem; }

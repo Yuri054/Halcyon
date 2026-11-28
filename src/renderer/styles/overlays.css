@@ -660,3 +660,12 @@ body[data-theme='x360'] .view--media .media__hero .tile__logo + .tile__title[hid
 .startscreen__tile.is-focused { background: var(--accent, #107c10); transform: scale(1.05); box-shadow: 0 0 0 0.3rem rgba(255, 255, 255, 0.25), 0 1.2rem 2.4rem rgba(0, 0, 0, 0.5); }
 .startscreen__count { font-size: 1.15rem; opacity: 0.7; min-height: 1.5rem; }
 [data-theme='x360'] .startscreen__tile.is-focused { background: #109c10; box-shadow: 0 0 0 0.3rem #7cc242, 0 1.2rem 2.4rem rgba(0, 0, 0, 0.5); }
+
+/* The page bar shared by games, music, tv & movies and settings: a big title (with a count or a
+   line under it) on the left, buttons that open choices on the right. */
+.pagebar { display: flex; align-items: flex-end; gap: 1.4rem; height: auto; min-height: 4.4rem; padding-top: 0.8rem; flex: none; }
+.pagebar__title { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.pagebar__title span { font-size: 2.4rem; font-weight: 300; line-height: 1; letter-spacing: -0.01em; }
+.pagebar__title small { margin-top: 0.35rem; font-size: 1rem; color: var(--ink-dim); }
+.pagebar .tools { display: flex; gap: 0.6rem; flex: none; }
+.xsettings__bar { padding: 0; margin: 0 0 1.2rem 7rem; min-height: 0; }

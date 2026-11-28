@@ -30,7 +30,8 @@ const $ = (id) => document.getElementById(id);
 // The tabs along the top. Store and collections are switched off (their pages still exist,
 // nothing links to them); systems lives under settings as its second sub-tab.
 const ORDER = ['home', 'games', 'tv', 'music', 'settings'];
-const SUBTABS = { settings: [['settings', 'general'], ['systems', 'systems']] };
+// Systems (emulators and ROM folders) is reached from Settings › Library; it has no sub-tab.
+const SUBTABS = {};
 const TAB_OF = { systems: 'settings' };
 const tabOf = (section) => TAB_OF[section] || section;
 const subGroup = (section) => SUBTABS[tabOf(section)] || null;

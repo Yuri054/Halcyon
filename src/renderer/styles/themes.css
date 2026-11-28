@@ -1266,3 +1266,6 @@ body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #top .nowplaying { 
 body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #top .status__time { position: fixed; right: var(--gutter); bottom: 2.4rem; display: flex; align-items: baseline; gap: 0.7rem; z-index: 5; }
 body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #clock { font-size: 1.5rem; }
 body[data-theme='x360'].x360-gamertag:not(.x360-pictureOnly) #date { font-size: 0.95rem; }
+/* The bottom-right clock steps aside while anything is open over the page (the player, with its
+   own bar and times; the Guide, with its own clock; menus, downloads...), so nothing runs into it. */
+body[data-theme='x360'].x360-gamertag:has(#layers > .layer:not(.is-closing)) #top .status__time { display: none; }

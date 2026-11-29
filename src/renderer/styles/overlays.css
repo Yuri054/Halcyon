@@ -526,8 +526,7 @@ body[data-theme] .view--games .wall.wall--list.wall--list { padding-top: 0; padd
 .nxe__title { display: none; align-self: flex-end; font-size: 3.6rem; font-weight: 300; line-height: 1.1; margin: 0 0.4rem 1.6rem 0; color: var(--ink); }
 .nxe__row { position: relative; flex: none; height: 32rem; }
 .nxe__card {
-  position: absolute; left: 0; top: 0.8rem; width: 15.2rem; height: 30.4rem; padding: 0.65rem 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.7rem;
-  background: linear-gradient(180deg, #fbfbfb, #ececec); box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.25); color: #3a3a3a;
+  position: absolute; left: 0; top: 0.8rem; width: 15.2rem; height: 30.4rem;
   transition: transform 0.42s cubic-bezier(.22,.8,.26,1), opacity 0.32s ease, box-shadow 0.3s ease;
 }
 .nxe__art { position: relative; flex: none; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: #d7dadb; }
@@ -540,13 +539,16 @@ body[data-theme] .view--games .wall.wall--list.wall--list { padding-top: 0; padd
 /* The selected card: a touch bigger, a pale green rim, its achievements showing. */
 .nxe__card.is-current { z-index: 2; }
 /* The selected card stands a little forward (scaled about its middle, so it stays in its place). */
-.nxe__card { transform-origin: center; transition-property: transform, opacity, box-shadow, scale; }
 .nxe__card.is-current .nxe__ach { opacity: 1; }
-.nxe__card .tile__body { display: none; }
+.nxe__card .tile__body.nxe__face {
+  padding: 0.65rem 0.65rem 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; border-radius: 0;
+  background: linear-gradient(180deg, #fbfbfb, #ececec); color: #3a3a3a;
+}
+.nxe__card:not(.is-focused) .tile__body.nxe__face { box-shadow: 0 0.4rem 1.4rem rgba(0, 0, 0, 0.25); }
+/* As on the home screen: the selected box a little bigger (the theme's focus style does the rest). */
+[data-theme='x360'] .view--games .nxe__card.is-focused .tile__body { transform: scale(1.05); }
 [data-theme='x360'] .nxe__title { color: #fff; text-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.3); }
 body[data-theme='x360'] .view--games .wall.wall--classic { padding-top: 0; padding-bottom: 0; margin-bottom: 0; gap: 0; }
-/* The selected card comes forward, as games do on the home screen: a little bigger, no outline. */
-.nxe__card.is-current { scale: 1.06; box-shadow: 0 1rem 2.2rem rgba(0, 0, 0, 0.38); }
 /* My Games (opened from the games front page) in Classic is a page of its own, as on the console:
    no section names or neighbouring pages around it. */
 body[data-theme='x360']:has(.view--games.is-mygames-classic:not(.is-peek):not([hidden])) #tabs { display: none; }

@@ -56,8 +56,9 @@ export function createGames() {
   const cTiles = new Map();   // index -> element
   function classicCard(g, n) {
     const art = h('div', { class: 'nxe__art' }, artImg(g.art.cover, 'nxe__img', { lazy: false }) || '');
+    // The card's face is a tile body, so it's highlighted exactly as tiles are on the home screen.
     const t = h('div', { class: `tile nxe__card${g.installed ? '' : ' tile--uninstalled'}`, 'data-key': `g:${g.id}`, 'data-game': g.id },
-      art, h('div', { class: 'nxe__name' }, g.name), h('div', { class: 'nxe__ach' }));
+      h('div', { class: 'tile__body nxe__face' }, art, h('div', { class: 'nxe__name' }, g.name), h('div', { class: 'nxe__ach' })));
     t.dataset.idx = String(n);
     return t;
   }

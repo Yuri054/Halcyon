@@ -984,7 +984,7 @@ if (!app.requestSingleInstanceLock()) {
 
     const soundsDir = () => path.join(app.getPath('userData'), 'sounds');
     handle('sounds:list', () => ({ ok: true, packs: sounds.list(soundsDir()), dir: soundsDir() }));
-    handle('sounds:load', (id) => sounds.load(soundsDir(), id));
+    handle('sounds:load', (id, opts) => sounds.load(soundsDir(), id, opts || {}));
     handle('sounds:import', (dir) => sounds.importPack(soundsDir(), expandHome(String(dir || ''))));
 
     // ---- Jellyfin

@@ -7,6 +7,7 @@ import { browse } from '../ui/browser.js';
 import { menu } from '../ui/dialog.js';
 import { keyboard } from '../ui/osk.js';
 import { toast } from '../ui/toast.js';
+import { sfx } from '../core/sfx.js';
 import { editCustomGame, addGame, report } from '../ui/gamemenu.js';
 import { enableControls, disableControls } from '../ui/downloads.js';
 import { actionTile } from '../ui/tile.js';
@@ -373,6 +374,7 @@ export function createSettings() {
       card('audio', [
         row({ key: 'sounds', label: 'Interface sounds', iconName: 'sound', toggle: s.sounds, onSelect: () => set({ sounds: !s.sounds }), tip: 'The sounds for moving, selecting, menus and notifications' }),
         row({ key: 'soundPack', label: 'Sound pack', iconName: 'music', value: packName(s.soundPack), onSelect: pickSoundPack, tip: 'Steam Deck sound loader packs work as they are. Packs live in your Halcyon config folder under “sounds”.' }),
+        bootChoicesNow().length > 1 && row({ key: 'bootSound', label: 'Start-up sound', iconName: 'spark', value: bootSoundName(), onSelect: pickBootSound, tip: 'Which of the sound pack’s start-up sounds plays when Halcyon opens' }),
         row({ key: 'soundOutput', label: 'Sound output', iconName: 'sound', value: audio.current ? outputName(audio.current) : '', onSelect: pickOutput, tip: 'Where sound plays right now: Line Out, headphones, a USB device, or a screen’s HDMI / DisplayPort sound' }),
         row({ key: 'screenAudio', label: 'Sound for each screen', iconName: 'tv', value: `${audio.screens.filter((x) => x.sound).length} of ${audio.screens.length} set`, onSelect: pickScreenSound, tip: 'For each screen, the output sound switches to while Halcyon is on it (one each), or Don’t change. Sound goes back to how it was when Halcyon leaves the screen or closes.' }),
       ]),
@@ -521,6 +523,25 @@ export function createSettings() {
       return;
     }
     if (pick !== cur) await set({ soundPack: pick });
+  }
+
+  // Start-up sounds the chosen pack offers (when it has more than one).
+  const bootChoicesNow = () => packs.find((p) => p.id === state.lib.settings.soundPack)?.bootChoices || [];
+  function bootSoundName() {
+    const list = bootChoicesNow();
+    return (list.find((c) => c.file === state.lib.settings.bootSound) || list[0])?.name || '';
+  }
+  async function pickBootSound() {
+    const list = bootChoicesNow();
+    const cur = (list.find((c) => c.file === state.lib.settings.bootSound) || list[0])?.file;
+    const pick = await menu({
+      title: 'Start-up sound', subtitle: 'Plays when Halcyon opens', selected: cur,
+      items: list.map((c) => ({ label: c.name, value: c.file, iconName: 'sound', checked: c.file === cur })),
+    });
+    if (pick == null || pick === cur) return;
+    await set({ bootSound: pick });
+    // Let it be heard straight away.
+    setTimeout(() => sfx.boot(), 900);
   }
 
   async function toggleAutostart() {

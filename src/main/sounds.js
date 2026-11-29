@@ -2,7 +2,9 @@
 // Interface sound packs: folders of audio files in <config>/sounds/<pack>/.
 // Packs made for the Steam Deck sound loader (pack.json with "mappings" from Deck
 // sound names to the pack's files) work as they are; a "halcyon" object in
-// pack.json, or a halcyon.json beside it, can map Halcyon's own events directly.
+// pack.json, or a halcyon.json beside it, can map Halcyon's own events directly. It can also
+// offer more than one start-up sound: "bootChoices": [{ "file": "...", "name": "..." }, ...],
+// the first being the one used unless another is picked in Settings.
 const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
@@ -76,21 +78,31 @@ function resolve(dir) {
   return out;
 }
 
+/** The start-up sounds a pack offers: [{ file, name }], only files that are really there. */
+function bootChoices(dir) {
+  const { own } = manifest(dir);
+  const list = Array.isArray(own.bootChoices) ? own.bootChoices : [];
+  return list.filter((c) => c && inPack(dir, c.file)).map((c) => ({ file: c.file, name: String(c.name || c.file) }));
+}
+
 function list(root) {
   let entries = [];
   try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { return []; }
   return entries.filter((e) => e.isDirectory()).map((e) => {
     const dir = path.join(root, e.name);
     const { pack } = manifest(dir);
-    return { id: e.name, name: pack.name || e.name, author: pack.author || '', events: Object.keys(resolve(dir)).length };
+    return { id: e.name, name: pack.name || e.name, author: pack.author || '', events: Object.keys(resolve(dir)).length, bootChoices: bootChoices(dir) };
   }).filter((p) => p.events > 0).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** { ok, name, sounds: { event: Buffer } } for the renderer to decode. */
-async function load(root, id) {
+async function load(root, id, { boot = null } = {}) {
   if (!id || id.includes('/') || id.startsWith('.')) return { ok: false, error: 'Unknown sound pack.' };
   const dir = path.join(root, id);
   const files = resolve(dir);
+  // A start-up sound picked in Settings, if this pack offers it.
+  const chosen = bootChoices(dir).find((c) => c.file === boot);
+  if (chosen) files.boot = inPack(dir, chosen.file);
   if (!Object.keys(files).length) return { ok: false, error: 'That sound pack has no sounds Halcyon can use.' };
   const sounds = {};
   for (const [event, file] of Object.entries(files)) sounds[event] = await fsp.readFile(file);

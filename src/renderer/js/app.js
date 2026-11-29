@@ -123,11 +123,13 @@ let loadedPack = null;
 /** Load (or drop) the chosen sound pack; returns once its sounds are ready. */
 async function applySoundPack() {
   const id = state.lib.settings.soundPack || '';
-  if (id === loadedPack) return;
-  loadedPack = id;
+  const boot = state.lib.settings.bootSound || null;
+  const want = `${id}|${boot || ''}`;
+  if (want === loadedPack) return;
+  loadedPack = want;
   if (!id) { await setPack(null); return; }
-  const res = await api.sounds.load(id).catch(() => null);
-  if (loadedPack !== id) return;
+  const res = await api.sounds.load(id, { boot }).catch(() => null);
+  if (loadedPack !== want) return;
   if (res && res.ok) await setPack(res.sounds);
   else { await setPack(null); toast(res?.error || 'The sound pack could not be loaded.', { type: 'error', title: 'Sound pack' }); }
 }

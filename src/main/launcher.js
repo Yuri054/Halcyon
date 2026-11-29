@@ -77,6 +77,48 @@ class Launcher {
   }
 
   /** Close a running game: Halcyon's own by signal; Steam's through Steam, or by signal as a last resort. */
+  /** Processes running a Windows program in one Wine prefix (by its .exe name). */
+  winePids(prefix, exe) {
+    const pids = [];
+    const uid = process.getuid ? process.getuid() : null;
+    const want = `WINEPREFIX=${prefix}`;
+    const name = String(exe).toLowerCase();
+    for (const p of fs.readdirSync('/proc')) {
+      if (!/^\d+$/.test(p)) continue;
+      try {
+        if (uid != null && fs.statSync(`/proc/${p}`).uid !== uid) continue;
+        const cmd = fs.readFileSync(`/proc/${p}/cmdline`, 'latin1').toLowerCase();
+        if (!cmd.includes(name)) continue;
+        if (!fs.readFileSync(`/proc/${p}/environ`, 'latin1').split('\0').includes(want)) continue;
+        pids.push(Number(p));
+      } catch { /* gone, or not ours */ }
+    }
+    return pids;
+  }
+
+  /**
+   * Follow a game Wine started and handed off (wine itself exits at once): wait for the game's
+   * process, then watch it until it ends. Quitting closes that Wine prefix's programs.
+   */
+  followWineGame(game, launch) {
+    const startedAt = Date.now();
+    let seen = false;
+    const close = () => {
+      const entry = this.running.get(game.id);
+      if (entry) entry.quitting = true;
+      execFile('wineserver', ['-k'], { env: { ...process.env, WINEPREFIX: launch.prefix } }, () => {});
+    };
+    this.running.set(game.id, { id: game.id, name: game.name, since: startedAt, quittable: true, close });
+    this.notify({ type: 'started', id: game.id, name: game.name });
+    const tick = setInterval(() => {
+      const alive = this.winePids(launch.prefix, launch.exe).length > 0;
+      if (alive) { seen = true; return; }
+      if (!seen && Date.now() - startedAt < 45000) return;   // still starting
+      clearInterval(tick);
+      if (this.running.get(game.id)) this.ended(game, Date.now() - startedAt);
+    }, 2000);
+  }
+
   async quit(id) {
     const entry = id ? this.running.get(id) : [...this.running.values()].reverse().find((e) => e.quittable);
     if (!entry) return { ok: false, error: 'That game is no longer running.' };
@@ -168,6 +210,11 @@ class Launcher {
       if (!launch.exe) return { ok: false, error: 'This game isn’t installed yet. Install it in Quiver Launcher.' };
       argv = [launch.exe];
       opts = { cwd: isDir(launch.cwd) ? launch.cwd : HOME };
+    } else if (launch.type === 'neolauncher') {
+      // NeoLauncher's games, started directly (no launcher window).
+      const c = stores.command(launch);
+      argv = c.argv;
+      opts = { cwd: isDir(c.cwd) ? c.cwd : HOME, env: c.env };
     } else if (launch.type === 'heroic' || launch.type === 'lutris' || launch.type === 'itch') {
       // Started through its own launcher (which keeps its Wine prefix, saves and cloud sync).
       argv = stores.command(launch);
@@ -197,7 +244,7 @@ class Launcher {
       if (own) {
         const w = linuxopts.wrap(own, (await linuxopts.tools()).host);
         if (w.prefix.length) argv = typeof argv === 'string' ? `${w.prefix.map((x) => JSON.stringify(x)).join(' ')} ${argv}` : [...w.prefix, ...argv];
-        if (Object.keys(w.env).length) opts = { ...opts, env: w.env };
+        if (Object.keys(w.env).length) opts = { ...opts, env: { ...(opts.env || {}), ...w.env } };
       }
     }
 
@@ -212,10 +259,16 @@ class Launcher {
     // Steam hands off to its own client, so its wrapper exiting quickly is normal;
     // the game itself is followed through Steam's per-game reaper process.
     const direct = launch.type !== 'steam';
+    const viaWine = launch.type === 'neolauncher';
     const result = await run(argv, {
       ...opts,
       onExit: ({ code, ms }) => {
         if (!direct) return;
+        // Wine hands the game off and exits; the game itself is followed instead.
+        if (viaWine) {
+          if (code && ms < EARLY_EXIT_MS) { this.running.delete(id); this.notify({ type: 'failed', id, name: game.name, error: `${game.name} couldn’t start (Wine exited with code ${code}).` }); }
+          return;
+        }
         if (this.running.get(id) && this.running.get(id).quitting) {
           this.ended(game, ms);
         } else if (code && ms < EARLY_EXIT_MS) {
@@ -229,7 +282,10 @@ class Launcher {
         }
       },
     });
-    if (result.ok && direct) {
+    if (result.ok && viaWine) {
+      this.followWineGame(game, launch);
+      result.tracked = true;
+    } else if (result.ok && direct) {
       this.started(game, { pid: result.pid, argv: opts.shell ? ['/bin/sh', '-c', argv] : argv });
       result.tracked = true;
     } else if (result.ok) {

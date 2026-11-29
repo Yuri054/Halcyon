@@ -155,11 +155,53 @@ function itchGames() {
   return out;
 }
 
+// ------------------------------------------------------------------ NeoLauncher
+// NeoLauncher (Minecraft Legacy Console Edition ports such as neoLegacy): its installed
+// versions, started straight through Wine the way the launcher does it, so the launcher's
+// window never shows.
+
+function neoHomes() {
+  return [
+    { config: path.join(HOME, '.config/com.neolauncher.app/config.json'), data: path.join(HOME, '.local/share/com.neolauncher.app') },
+  ].filter((h) => exists(h.config) || isDir(path.join(h.data, 'game')));
+}
+
+function neoGames() {
+  const out = [];
+  for (const home of neoHomes()) {
+    const cfg = readJson(home.config) || {};
+    const gameDir = cfg.installDir || path.join(home.data, 'game');
+    const versionsDir = path.join(gameDir, 'versions');
+    const dirs = [];
+    try { for (const v of fs.readdirSync(versionsDir)) dirs.push(path.join(versionsDir, v)); } catch { /* none */ }
+    for (const c of cfg.customInstalls || []) if (c && c.path) dirs.push(c.path);
+    for (const dir of dirs) {
+      const meta = readJson(path.join(dir, '.neolauncher.json')) || {};
+      const exe = (meta.build && meta.build.executable) || 'Minecraft.Client.exe';
+      if (!exists(path.join(dir, exe))) continue;
+      const id = meta.id || path.basename(dir);
+      out.push({
+        id: `neo:${id}`, source: 'port', platform: 'PC port · NeoLauncher',
+        name: id === 'neoLegacy' ? 'Minecraft Legacy (neoLegacy)' : `Minecraft Legacy (${id})`,
+        gameTitle: 'Minecraft: Xbox 360 Edition',   // what SteamGridDB has its art under (Legacy Console Edition has none)
+        art: art(), sizeBytes: 0, lastPlayed: 0, playtimeMin: 0, status: null, installed: true, download: null,
+        detail: meta.releaseTag ? `${dir} · ${meta.releaseTag}` : dir,
+        launch: {
+          type: 'neolauncher', dir, exe, args: [...((meta.build && meta.build.args) || []), ...String(cfg.extraArgs || '').split(/\s+/).filter(Boolean)],
+          wine: cfg.wineCommand || 'wine', prefix: path.join(gameDir, 'wineprefix'), gameDir, version: id,
+          username: cfg.username || '', skinModel: cfg.skinModel || 'classic', skin: path.join(home.data, 'skin.png'),
+        },
+      });
+    }
+  }
+  return out;
+}
+
 /** Every installed game from the other launchers, and which launchers were found. */
 function scan() {
   const games = [];
   const found = [];
-  for (const [name, fn, homes] of [['Heroic', heroicGames, heroicHomes], ['Lutris', lutrisGames, lutrisHomes], ['itch.io', itchGames, itchHomes]]) {
+  for (const [name, fn, homes] of [['Heroic', heroicGames, heroicHomes], ['Lutris', lutrisGames, lutrisHomes], ['itch.io', itchGames, itchHomes], ['NeoLauncher', neoGames, neoHomes]]) {
     if (!homes().length) continue;
     found.push(name);
     try { games.push(...fn()); } catch { /* one launcher's files unreadable: skip it */ }
@@ -169,6 +211,18 @@ function scan() {
 
 /** The command that starts one of these games through its launcher. */
 function command(launch) {
+  if (launch.type === 'neolauncher') {
+    // As NeoLauncher runs it: its Wine, its prefix, from the version's folder, with its settings.
+    const words = String(launch.wine || 'wine').split(/\s+/).filter(Boolean);
+    return {
+      argv: [...words, launch.exe, ...(launch.args || [])],
+      cwd: launch.dir,
+      env: {
+        WINEPREFIX: launch.prefix, NEOLAUNCHER_GAME_DIR: launch.gameDir, NEOLAUNCHER_VERSION: launch.version,
+        NEOLAUNCHER_USERNAME: launch.username, NEOLAUNCHER_SKIN_PATH: exists(launch.skin) ? launch.skin : '', NEOLAUNCHER_SKIN_MODEL: launch.skinModel,
+      },
+    };
+  }
   if (launch.type === 'heroic') {
     const url = `heroic://launch?appName=${encodeURIComponent(launch.appName)}&runner=${encodeURIComponent(launch.runner)}`;
     return launch.flatpak ? ['flatpak', 'run', 'com.heroicgameslauncher.hgl', '--no-gui', url] : ['xdg-open', url];
@@ -184,4 +238,4 @@ function command(launch) {
   return null;
 }
 
-module.exports = { scan, command, heroicGames, lutrisGames, itchGames };
+module.exports = { scan, command, heroicGames, lutrisGames, itchGames, neoGames };

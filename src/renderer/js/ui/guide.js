@@ -5,6 +5,7 @@
 import { h, icon, flash } from '../core/dom.js';
 import * as focus from '../core/focus.js';
 import { sfx } from '../core/sfx.js';
+import { cardPending, cardIn, handCard } from './card.js';
 import { api, state, visibleGames, sortGames, fmt } from '../core/state.js';
 import { app } from '../core/bus.js';
 import { openPanel } from './dialog.js';
@@ -44,6 +45,7 @@ export async function openGuide({ select = null } = {}) {
   const overTask = focus.top() !== focus.base();
   const panel = openPanel({ side: 'left', silent: true, backSound: sfx.guideClose });
   panel.el.classList.add('layer--guide');
+  cardPending(panel.el);   // 360: opens on a white card that grows into place
   const me = { panel, dead: false };
   active = me;
   sfx.guide();
@@ -188,14 +190,18 @@ export async function openGuide({ select = null } = {}) {
 
   let after = null;
   let selected = select;
+  let first = true;
+  let handing = false;
   while (!me.dead) {
     paintBlades();
     panel.el.classList.remove('is-confirming');
     switchTo = null;
-    const pick = await panel.ask({
+    const asking = panel.ask({
       ...header, items: items(), selected, onAction,
       hints: overTask ? [] : [{ a: 'y', label: 'Halcyon Home' }],
     });
+    if (first) { first = false; cardIn(panel.el, body); }
+    const pick = await asking;
     if (switchTo === '@home') { after = () => app.go('home', { enter: true }); break; }
     if (switchTo) {
       const dir = blades.indexOf(switchTo) > blades.indexOf(blade) ? 'right' : 'left';
@@ -250,7 +256,14 @@ export async function openGuide({ select = null } = {}) {
       break;
     }
     if (pick === 'achievements') { after = () => app.achievements(); break; }
-    if (pick === 'friends') { after = () => app.friends(); break; }
+    if (pick === 'friends') {
+      // 360: the Guide's contents go, leaving its card to stretch into the friends list.
+      handCard(body);
+      panel.el.classList.add('is-handing');
+      handing = true;
+      after = () => app.friends();
+      break;
+    }
     if (pick.startsWith('friend:')) { await friendMenu(pick.slice(7), panel); continue; }
 
     if (pick.startsWith('power:')) {
@@ -273,6 +286,9 @@ export async function openGuide({ select = null } = {}) {
   if (ticker) clearInterval(ticker);
   clearInterval(clock);
   active = null;
+  // Handing over to the friends list: it opens straight away, over the Guide as that goes, so
+  // the screen stays dark and the card never leaves.
+  if (handing && after) { after(); after = null; }
   await panel.close();
   if (after) after();
 }

@@ -1284,3 +1284,14 @@ body[data-theme='x360'] .view .tile, body[data-theme='x360'] .view .chip { trans
 .view--social.is-peek-left .social__name, .view--social.is-peek-left .social__score { visibility: hidden; }
 /* A neighbour shows its tiles only: no toolbars, buttons or headings at the screen's edge. */
 .view.is-peek .toolbar, .view.is-peek .chip, .view.is-peek .subtabs { visibility: hidden; }
+
+/* 360: boxes open on a plain white card first (see ui/card.js). */
+.xcard {
+  position: fixed; z-index: 5; pointer-events: none; transform-origin: top left;
+  background: linear-gradient(180deg, #fbfcfc 0%, #eef0f1 55%, #e2e5e6 100%);
+  box-shadow: 0 0.6rem 2.4rem rgba(0, 0, 0, 0.35);
+}
+.layer.is-carding .panel { opacity: 0; animation: none; }
+.layer.is-carded .panel { animation: none; }
+/* Handing over to the next box: the contents go at once (the card stays in their place). */
+.layer.is-handing .panel { opacity: 0; animation: none; }

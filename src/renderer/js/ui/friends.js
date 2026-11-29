@@ -1,6 +1,7 @@
 // Steam friends: who's online and what they're playing (Settings › Accounts needs a Steam Web
 // API key). The list, a friend's options (join their game, play the same game, or open their
 // profile or a chat in Steam), and the bits the Guide and the home tile show.
+import { cardPending, cardIn } from './card.js';
 import { api, state, game as findGame, fmt } from '../core/state.js';
 import { openPanel, menu } from './dialog.js';
 import { toast } from './toast.js';
@@ -79,6 +80,8 @@ export async function openFriends() {
   }
   const panel = openPanel();
   panel.el.classList.add('layer--friends', 'layer--community');
+  cardPending(panel.el);   // 360: opens on a white card (stretched from the Guide's, when it came from there)
+  let firstShow = true;
   const tabLabel = h('span');
   const strip = h('div', { class: 'community__tabs' }, h('div', { class: 'community__tab is-on' }, icon('x-people'), tabLabel));
   panel.el.querySelector('.panel__head')?.after(strip);
@@ -94,7 +97,7 @@ export async function openFriends() {
     tabLabel.textContent = `Friends (${on} Online)`;
     changed = false;
     let sortPressed = false;
-    const pick = await panel.ask({
+    const asking = panel.ask({
       title: 'Community',
       subtitle: snap.error || '',
       selected,
@@ -109,6 +112,8 @@ export async function openFriends() {
       onAction: (action) => { if (action === 'y') { sortPressed = true; panel.cancel(); return true; } return false; },
       hints: [{ a: 'y', label: 'Change sort' }],
     });
+    if (firstShow) { firstShow = false; cardIn(panel.el, panel.el.querySelector('.panel')); }
+    const pick = await asking;
     if (changed) { selected = panel.el.querySelector('.row.is-focused')?.itemValue ?? selected; continue; }
     if (sortPressed || pick === 'sort') { byName = !byName; selected = pick === 'sort' ? 'sort' : selected; continue; }
     if (pick == null) break;

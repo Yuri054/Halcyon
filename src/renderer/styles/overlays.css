@@ -524,9 +524,9 @@ body[data-theme] .view--games .wall.wall--list.wall--list { padding-top: 0; padd
 .wall.wall--classic { display: block; overflow: visible; padding: 0 var(--gutter); -webkit-mask-image: none; mask-image: none; }
 .nxe { position: relative; display: flex; flex-direction: column; justify-content: center; height: 100%; }
 .nxe__title { display: none; align-self: flex-end; font-size: 3.6rem; font-weight: 300; line-height: 1.1; margin: 0 0.4rem 1.6rem 0; color: var(--ink); }
-.nxe__row { position: relative; flex: none; height: 32rem; }
+.nxe__row { position: relative; flex: none; height: 34rem; }
 .nxe__card {
-  position: absolute; left: 0; top: 0.8rem; width: 15.2rem; height: 30.4rem;
+  position: absolute; left: 0; top: 0.8rem; width: 15.2rem; height: 32.4rem;
   transition: transform 0.42s cubic-bezier(.22,.8,.26,1), opacity 0.32s ease, box-shadow 0.3s ease;
 }
 .nxe__art { position: relative; flex: none; width: 100%; aspect-ratio: 2 / 3; overflow: hidden; background: #d7dadb; }
@@ -764,4 +764,4 @@ body.hide-gamerscore .profile__score { display: none; }
 .nxe__rating.is-good b { color: #4f9a1c; }
 .nxe__rating.is-mixed b { color: #b5891a; }
 .nxe__rating.is-bad b { color: #b33a2c; }
-.nxe__ach .nxe__rating b { display: inline; width: auto; height: auto; margin: 0; border-radius: 0; background: none; font-size: inherit; }
+.nxe__rate { font-size: 1.15rem; margin-top: -0.2rem; }

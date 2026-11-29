@@ -59,15 +59,15 @@ export function createGames() {
     const art = h('div', { class: 'nxe__art' }, artImg(g.art.cover, 'nxe__img', { lazy: false }) || '');
     // The card's face is a tile body, so it's highlighted exactly as tiles are on the home screen.
     const t = h('div', { class: `tile nxe__card${g.installed ? '' : ' tile--uninstalled'}`, 'data-key': `g:${g.id}`, 'data-game': g.id },
-      h('div', { class: 'tile__body nxe__face' }, art, h('div', { class: 'nxe__name' }, g.name), h('div', { class: 'nxe__ach' })));
+      h('div', { class: 'tile__body nxe__face' }, art, h('div', { class: 'nxe__name' }, g.name), h('div', { class: 'nxe__ach' }), h('div', { class: 'nxe__rate' })));
     t.dataset.idx = String(n);
     return t;
   }
   /** "0/20 🏆  0/400 G" for the selected card, when the game has achievements. */
   function classicAch(t, g) {
     const box = t.querySelector('.nxe__ach');
-    // Not installed (Browse Games): what Steam's players think of it instead.
-    if (!g.installed && g.source === 'steam') { classicRating(box, g.id.slice(6)); return; }
+    // Not installed (Browse Games): also what Steam's players think of it, on its own line.
+    if (!g.installed && g.source === 'steam') classicRating(t.querySelector('.nxe__rate'), g.id.slice(6));
     const sums = g.source === 'steam' ? (state.lib.achievements || {})[g.id.slice(6)] : null;
     if (!sums || !sums.total) { box.replaceChildren(g.installed ? '' : h('span', null, icon('download'), 'Not installed')); return; }
     const pts = Math.round((sums.unlocked / sums.total) * 1000);
@@ -95,7 +95,7 @@ export function createGames() {
       askRatings = null;
       const res = await api.store.reviews(ids).catch(() => null);
       for (const id of ids) ratings.set(id, res?.ok ? res.data[id] || null : null);
-      for (const b of grid.querySelectorAll('.nxe__ach[data-rating]')) if (ratings.has(b.dataset.rating)) showRating(b, ratings.get(b.dataset.rating));
+      for (const b of grid.querySelectorAll('.nxe__rate[data-rating]')) if (ratings.has(b.dataset.rating)) showRating(b, ratings.get(b.dataset.rating));
     }, 60);
   }
   function classicRender(keepKey) {

@@ -731,3 +731,6 @@ body.hide-gamerscore .profile__score { display: none; }
 /* Rows with a game's icon: a small square, the whole icon showing. */
 .row--icon .row__thumb { width: 3.2rem; aspect-ratio: 1; background: transparent; }
 .row--icon .row__thumb-img { object-fit: contain; }
+/* The placeholder under a row's picture goes once the picture is there (an icon's see-through
+   parts would otherwise show it). */
+.row__thumb:has(.row__thumb-img.is-loaded) .row__thumb-icon { display: none; }

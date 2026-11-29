@@ -48,10 +48,11 @@ export function createGames() {
   // game's cover with its name underneath; the selected card stands forward at the left and
   // shows its achievements. The category's name sits large at the top right (up / down change
   // it). Only a window of cards around the selection is on the page.
-  const CARD = 19.6;    // card width, rem
-  const CGAP = 1.3;
+  const CARD = 15.2;    // card width, rem
+  const CGAP = 1.1;
   let csel = 0;
-  let lastSel = null;   // the selection the cards were last laid out for
+  let cfirst = 0;       // the first card in view: the row scrolls only when the selection nears an edge
+  let lastFirst = null; // where the row was last laid out from
   const cTiles = new Map();   // index -> element
   function classicCard(g, n) {
     const art = h('div', { class: 'nxe__art' }, artImg(g.art.cover, 'nxe__img', { lazy: false }) || '');
@@ -70,43 +71,52 @@ export function createGames() {
   }
   function classicRender(keepKey) {
     cTiles.clear();
-    lastSel = null;
+    lastFirst = null;
     const at = keepKey ? shown.findIndex((g) => `g:${g.id}` === keepKey) : -1;
     csel = at >= 0 ? at : Math.min(csel, Math.max(0, shown.length - 1));
     const name = state.query ? `“${state.query}”` : state.filter === 'installed' ? 'My Games' : filterLabel(state.filter);
     grid.replaceChildren(h('div', { class: 'nxe' }, h('div', { class: 'nxe__title' }, name), h('div', { class: 'nxe__row' })));
     classicLayout(false);
   }
+  /** How many whole cards fit across (from the window: the row has no width while hidden). */
+  function classicFit() {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const cs = getComputedStyle(grid);
+    const across = window.innerWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    return Math.max(1, Math.floor((across + CGAP * rem) / ((CARD + CGAP) * rem)));
+  }
   function classicLayout(doFocus = true) {
     const row = grid.querySelector('.nxe__row');
     if (!row || !shown.length) return;
-    // As many whole cards as fit across; the rest wait off to the right, faded.
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    // (From the window, not the row: the row has no width yet while the page is still hidden.)
-    const cs = getComputedStyle(grid);
-    const across = window.innerWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    const fit = Math.max(1, Math.floor((across + CGAP * rem) / ((CARD + CGAP) * rem)));
-    const from = Math.max(0, csel - 1);
-    const to = Math.min(shown.length - 1, csel + fit);
+    const fit = classicFit();
+    // Keep a card of room either side of the selection where there is one; otherwise the row stays put.
+    const margin = fit >= 4 ? 1 : 0;
+    if (csel < cfirst + margin) cfirst = csel - margin;
+    if (csel > cfirst + fit - 1 - margin) cfirst = csel - fit + 1 + margin;
+    cfirst = Math.max(0, Math.min(cfirst, shown.length - fit));
+    if (lastFirst == null) lastFirst = cfirst;
+    const from = Math.max(0, Math.min(cfirst, lastFirst) - 1);
+    const to = Math.min(shown.length - 1, Math.max(cfirst, lastFirst) + fit);
     for (const [n, t] of cTiles) if (n < from || n > to) { t.remove(); cTiles.delete(n); }
+    const step = CARD + CGAP;
     for (let n = from; n <= to; n++) {
       let t = cTiles.get(n);
       if (!t) {
         t = classicCard(shown[n], n);
-        // A new card starts where it would have been before this move, so it glides in with the rest.
-        t.style.transform = `translateX(${(n - (lastSel ?? csel)) * (CARD + CGAP)}rem)`;
+        // A new card starts where it was before this move, so it glides in with the rest.
+        t.style.transform = `translateX(${(n - lastFirst) * step}rem)`;
         t.style.opacity = '0';
         cTiles.set(n, t);
         row.append(t);
         void t.offsetWidth;
       }
-      const k = n - csel;
-      t.classList.toggle('is-current', k === 0);
-      if (k === 0) { t.setAttribute('data-focus', 'true'); classicAch(t, shown[n]); } else t.removeAttribute('data-focus');
-      t.style.transform = `translateX(${k * (CARD + CGAP)}rem)`;
+      const k = n - cfirst;
+      t.classList.toggle('is-current', n === csel);
+      if (n === csel) { t.setAttribute('data-focus', 'true'); classicAch(t, shown[n]); } else t.removeAttribute('data-focus');
+      t.style.transform = `translateX(${k * step}rem)`;
       t.style.opacity = k < 0 || k >= fit ? '0' : '1';
     }
-    lastSel = csel;
+    lastFirst = cfirst;
     if (doFocus) focus.focus(cTiles.get(csel), { layer: focus.base(), scroll: false });
   }
   function classicMove(step) {

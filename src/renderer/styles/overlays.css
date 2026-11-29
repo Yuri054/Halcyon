@@ -488,6 +488,8 @@ body.player-quiet #hints { opacity: 0; }
 /* Shelf: one row of big covers; the selected game's details underneath. */
 [data-theme] .wall.wall--shelf { grid-template-rows: min(30rem, calc(100vh - 30rem)); grid-auto-columns: calc(min(30rem, calc(100vh - 30rem)) * 2 / 3); gap: 1.2rem; }
 .wall--shelf .tile--cover { width: auto; height: auto; }
+/* One row only: the end spacer and the empty message must not span (and so add) a second one. */
+.wall--shelf::after, .wall--shelf .empty { grid-row: 1; }
 .games__detail { padding: 0.6rem var(--gutter) 0; color: var(--ink); min-height: 5rem; }
 .games__detail[hidden] { display: none; }
 .games__detail-name { font-size: 2.2rem; font-weight: 300; line-height: 1.15; }

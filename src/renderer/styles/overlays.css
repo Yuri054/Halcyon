@@ -545,13 +545,12 @@ body[data-theme] .view--games .wall.wall--list.wall--list { padding-top: 0; padd
 .nxe__card .tile__body { display: none; }
 [data-theme='x360'] .nxe__title { color: #fff; text-shadow: 0 0.1rem 0.4rem rgba(0, 0, 0, 0.3); }
 body[data-theme='x360'] .view--games .wall.wall--classic { padding-top: 0; padding-bottom: 0; margin-bottom: 0; gap: 0; }
-/* The selected card is highlighted as games are everywhere else (covers, home): the lime frame,
-   and with the Lime focus glow option the glow and the scale pop too. */
-.nxe__card.is-current { box-shadow: 0 0 0 0.3rem var(--x-lime, var(--accent)), 0 0.6rem 1.4rem rgba(0, 0, 0, 0.18); }
-body[data-theme='x360'].x360-glow .nxe__card.is-current { scale: 1.07; box-shadow: 0 0 0 0.24rem #9bc848, 0 0 1.4rem 0.25rem rgba(140, 198, 63, 0.55), 0 1.1rem 2.2rem rgba(0, 0, 0, 0.4); }
-/* Classic is a page of its own, as on the console: no section names or neighbouring pages around it. */
-body[data-theme='x360']:has(.view--games:not(.is-peek):not([hidden]) .wall--classic) #tabs { display: none; }
-body[data-theme='x360']:has(.view--games:not(.is-peek):not([hidden]) .wall--classic) .view.is-peek { visibility: hidden; }
+/* The selected card comes forward, as games do on the home screen: a little bigger, no outline. */
+.nxe__card.is-current { scale: 1.06; box-shadow: 0 1rem 2.2rem rgba(0, 0, 0, 0.38); }
+/* My Games (opened from the games front page) in Classic is a page of its own, as on the console:
+   no section names or neighbouring pages around it. */
+body[data-theme='x360']:has(.view--games.is-mygames-classic:not(.is-peek):not([hidden])) #tabs { display: none; }
+body[data-theme='x360']:has(.view--games.is-mygames-classic:not(.is-peek):not([hidden])) .view.is-peek { visibility: hidden; }
 /* Smaller screens: smaller cards. */
 @media (max-height: 1000px) { .nxe__title { font-size: 2.8rem; margin-bottom: 1rem; } }
 

@@ -232,6 +232,8 @@ export function createGames() {
 
   function render({ resetScroll = false } = {}) {
     el.classList.toggle('is-front', onFront());
+    // Inside My Games (past the front page) in Classic: a page of its own, as on the console.
+    el.classList.toggle('is-mygames-classic', frontOn() && opened && view() === 'classic');
     front.hidden = !onFront();
     if (onFront()) { renderFront(); return; }
     const sort = state.lib.settings.sort || 'recent';

@@ -877,7 +877,7 @@ async function boot() {
   });
 
   Object.assign(lastKey, state.lib.ui.focus || {});
-  state.filter = state.lib.ui.filter || 'all';   // the games filter as it was last left
+  state.filter = state.lib.ui.filter || 'installed';   // the games filter as it was last left (installed games at first)
   // Halcyon always opens on home, whatever tab it was left on.
   const start = 'home';
   delete lastKey.home;   // and at the start of it

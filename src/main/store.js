@@ -90,7 +90,7 @@ const DEFAULTS = {
   steamOverlayOff: false,   // likewise for Steam's in-game overlay
   steamGuideFocusOff: false, // Halcyon turned off Steam's "Guide button focuses Steam" and owes it back
   steamOwned: { at: 0, games: [] }, // what the Steam Web API last said the account owns
-  ui: { section: 'home', filter: 'all', focus: {} },
+  ui: { section: 'home', filter: 'installed', focus: {} },
 };
 
 module.exports = { JsonStore, DEFAULTS };

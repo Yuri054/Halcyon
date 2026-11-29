@@ -4,7 +4,7 @@ export const api = window.halcyon;
 export const state = {
   lib: { games: [], collections: [], systems: [], emulators: [], steam: { installs: [] }, settings: {}, scraper: {}, steamAccount: {}, ui: {} },
   section: 'home',
-  filter: 'all',
+  filter: 'installed',
   query: '',
   pads: [],
   playing: [],   // games running now: [{ id, name, quittable }]

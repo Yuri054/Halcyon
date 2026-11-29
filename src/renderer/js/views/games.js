@@ -44,54 +44,59 @@ export function createGames() {
   // tiles, or a list. Remembered; Select (or the View button) switches.
   const VIEWS = [['covers', 'Covers', 'grid'], ['shelf', 'Shelf', 'image'], ['classic', 'Classic', 'layers'], ['list', 'List', 'file']];
 
-  // ---- Classic: the 360's game library. The selected cover big on the left, the next ones
-  // receding to the right; the categories stacked above (up / down to change); "1 of 8 | name |
-  // platform game" underneath. Only a window of covers around the selection is on the page.
-  const CW = 17;     // cover width, rem (height 1.5 x)
-  const CGAP = 0.9;
+  // ---- Classic: the 360's "My Games" (2010 dashboard). A row of white game cards, each the
+  // game's cover with its name underneath; the selected card stands forward at the left and
+  // shows its achievements. The category's name sits large at the top right (up / down change
+  // it). Only a window of cards around the selection is on the page.
+  const CARD = 19.6;    // card width, rem
+  const CGAP = 1.3;
   let csel = 0;
   const cTiles = new Map();   // index -> element
+  function classicCard(g, n) {
+    const art = h('div', { class: 'nxe__art' }, artImg(g.art.cover, 'nxe__img', { lazy: false }) || '');
+    const t = h('div', { class: `tile nxe__card${g.installed ? '' : ' tile--uninstalled'}`, 'data-key': `g:${g.id}`, 'data-game': g.id },
+      art, h('div', { class: 'nxe__name' }, g.name), h('div', { class: 'nxe__ach' }));
+    t.dataset.idx = String(n);
+    return t;
+  }
+  /** "0/20 🏆  0/400 G" for the selected card, when the game has achievements. */
+  function classicAch(t, g) {
+    const box = t.querySelector('.nxe__ach');
+    const sums = g.source === 'steam' ? (state.lib.achievements || {})[g.id.slice(6)] : null;
+    if (!sums || !sums.total) { box.replaceChildren(g.installed ? '' : h('span', null, icon('download'), 'Not installed')); return; }
+    const pts = Math.round((sums.unlocked / sums.total) * 1000);
+    box.replaceChildren(h('span', null, `${sums.unlocked}/${sums.total}`, icon('trophy')), h('span', null, `${pts}/1000`, h('b', null, 'G')));
+  }
   function classicRender(keepKey) {
     cTiles.clear();
     const at = keepKey ? shown.findIndex((g) => `g:${g.id}` === keepKey) : -1;
     csel = at >= 0 ? at : Math.min(csel, Math.max(0, shown.length - 1));
-    const list = filters();
-    const i = list.indexOf(state.filter);
-    const cats = h('div', { class: 'nxe__cats' },
-      ...list.slice(Math.max(0, i - 3), i).map((f) => h('div', { class: 'nxe__cat' }, filterLabel(f))),
-      h('div', { class: 'nxe__cat is-on' }, state.query ? `“${state.query}”` : filterLabel(state.filter)));
-    grid.replaceChildren(h('div', { class: 'nxe' }, cats, h('div', { class: 'nxe__row' }), h('div', { class: 'nxe__info' })));
+    const name = state.query ? `“${state.query}”` : state.filter === 'installed' ? 'My Games' : filterLabel(state.filter);
+    grid.replaceChildren(h('div', { class: 'nxe' }, h('div', { class: 'nxe__title' }, name), h('div', { class: 'nxe__row' })));
     classicLayout(false);
   }
   function classicLayout(doFocus = true) {
     const row = grid.querySelector('.nxe__row');
     if (!row || !shown.length) return;
     const from = Math.max(0, csel - 1);
-    const to = Math.min(shown.length - 1, csel + 10);
+    const to = Math.min(shown.length - 1, csel + 7);
     for (const [n, t] of cTiles) if (n < from || n > to) { t.remove(); cTiles.delete(n); }
-    let x = 0;
     for (let n = from; n <= to; n++) {
       let t = cTiles.get(n);
       if (!t) {
-        t = gameTile(shown[n], 'cover', 0);
-        t.removeAttribute('data-focus');
-        t.classList.add('nxe__cover');
-        t.dataset.idx = String(n);
-        t.style.transform = `translateX(${n < csel ? -CW * 1.3 : 120}rem) scale(0.4)`;
+        t = classicCard(shown[n], n);
+        t.style.transform = `translateX(${(n - csel) * (CARD + CGAP) + (n < csel ? -4 : 6)}rem)`;
+        t.style.opacity = '0';
         cTiles.set(n, t);
         row.append(t);
+        void t.offsetWidth;
       }
       const k = n - csel;
-      if (k === 0) t.setAttribute('data-focus', 'true'); else t.removeAttribute('data-focus');
-      if (k < 0) { t.style.transform = `translateX(${-CW * 1.3}rem) scale(1)`; t.style.opacity = '0'; t.style.zIndex = '1'; continue; }
-      const sc = k === 0 ? 1 : Math.max(0.34, 0.76 * Math.pow(0.88, k - 1));
-      t.style.transform = `translateX(${x}rem) scale(${sc})`;
-      t.style.opacity = k > 8 ? '0' : '1';
-      t.style.zIndex = String(30 - k);
-      x += CW * sc + CGAP * (k === 0 ? 1.4 : 1);
+      t.classList.toggle('is-current', k === 0);
+      if (k === 0) { t.setAttribute('data-focus', 'true'); classicAch(t, shown[n]); } else t.removeAttribute('data-focus');
+      t.style.transform = `translateX(${k * (CARD + CGAP)}rem)`;
+      t.style.opacity = k < 0 ? '0' : '1';
     }
-    const g = shown[csel];
-    grid.querySelector('.nxe__info').textContent = `${csel + 1} of ${shown.length}   |   ${g.name}   |   ${g.platform || 'PC'} game${g.installed ? '' : ' · not installed'}`;
     if (doFocus) focus.focus(cTiles.get(csel), { layer: focus.base(), scroll: false });
   }
   function classicMove(step) {
@@ -163,7 +168,7 @@ export function createGames() {
 
   // The filters, grouped: the everyday ones first (also the chip row and LT/RT), then where a
   // game is from, how it does with a controller, and the rest.
-  const MAIN = ['all', 'installed', 'uninstalled', 'favorites', 'recent'];
+  const MAIN = ['installed', 'all', 'uninstalled', 'favorites', 'recent'];
   function groups() {
     const games = visibleGames();
     const has = (fn) => games.some(fn);
@@ -358,7 +363,7 @@ export function createGames() {
 
   el.addEventListener('click', (e) => {
     const tile = e.target.closest('[data-game]');
-    // Classic: a cover further along is brought forward first.
+    // Classic: a card further along is brought forward first.
     if (tile && view() === 'classic' && tile.dataset.idx && Number(tile.dataset.idx) !== csel) { csel = Number(tile.dataset.idx); classicLayout(); return; }
     if (tile) app.launch(tile.dataset.game);
   });

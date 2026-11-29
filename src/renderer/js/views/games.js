@@ -107,6 +107,7 @@ export function createGames() {
       let t = cTiles.get(n);
       if (!t) {
         t = classicCard(shown[n], n);
+        classicAch(t, shown[n]);
         // A new card starts where it was before this move, so it glides in with the rest.
         t.style.transform = `translateX(${(n - lastFirst) * step}rem)`;
         t.style.opacity = '0';
@@ -116,7 +117,7 @@ export function createGames() {
       }
       const k = n - cfirst;
       t.classList.toggle('is-current', n === csel);
-      if (n === csel) { t.setAttribute('data-focus', 'true'); classicAch(t, shown[n]); } else t.removeAttribute('data-focus');
+      if (n === csel) t.setAttribute('data-focus', 'true'); else t.removeAttribute('data-focus');
       t.style.transform = `translateX(${k * step}rem)`;
       t.style.opacity = k < 0 || k >= fit ? '0' : '1';
     }
@@ -449,7 +450,7 @@ export function createGames() {
       const inGrid = target && grid.contains(target);
       // Classic: left / right along the covers, up / down through the categories, LT / RT jump.
       if (view() === 'classic' && inGrid) {
-        if (action === 'left' || action === 'right') { if (classicMove(action === 'left' ? -1 : 1)) sfx.move(); else if (!app.edgeStep?.(action, repeat) && !repeat) sfx.edge(); return true; }
+        if (action === 'left' || action === 'right') { if (classicMove(action === 'left' ? -1 : 1)) sfx.move(); else if (!repeat) sfx.edge(); return true; }   // the ends of the row stay in games
         if (action === 'lt' || action === 'rt') { if (classicMove(action === 'lt' ? -5 : 5)) sfx.move(); else sfx.edge(); return true; }
         if (action === 'down' || (action === 'up' && filters().indexOf(state.filter) > 0)) { csel = 0; cycleFilter(action === 'up' ? -1 : 1); sfx.move(); return true; }
       }

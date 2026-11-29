@@ -69,6 +69,7 @@ export async function snapshot() {
         appid: a.appid, name: nameOf(a.appid), percent: a.percent,
         state: st.paused ? 'Paused' : a.state === 'Updating' || a.state === 'Downloading' ? (a.install ? 'Installing' : 'Updating') : a.state || 'Working',
         line: [a.toDownload ? `${bytes(a.downloaded)} of ${bytes(a.toDownload)}` : '', speed(a.rate), st.paused ? '' : timeLeft(a.eta)].filter(Boolean).join('  ·  '),
+        done: a.downloaded, total: a.toDownload, rate: st.paused ? 0 : a.rate, peak: a.peak, eta: st.paused ? -1 : a.eta, history: a.history || [],
       } : null,
       // Paused downloads (no place in Steam's queue) after the ones still waiting their turn.
       queue: items.filter((i) => !i.completed && !i.scheduled && !(a && i.appid === a.appid)).sort((x, y) => (x.position < 0) - (y.position < 0) || x.position - y.position),
@@ -266,16 +267,26 @@ function scheduledText(sec) {
   return `Scheduled for ${sameDay ? 'today' : d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }
 
+/** What a queued item has to download and has done: from its manifest, else from Steam's list. */
+function sizeOf(i) {
+  const d = findGame(`steam:${i.appid}`)?.download;
+  if (d?.total) return { done: d.done, total: d.total, percent: d.percent };
+  if (i.total) return { done: i.done, total: i.total, percent: Math.floor((i.done / i.total) * 100) };
+  return null;
+}
+
 /** n: place in the "up next" list (0 = next). */
 function queueRow(i, n) {
   const g = findGame(`steam:${i.appid}`);
   const d = g?.download;
+  const size = sizeOf(i);
+  const where = i.paused ? 'Paused' : size && size.done >= size.total ? 'Downloaded, ready to install' : n === 0 ? 'Next' : 'Waiting';
   return {
     label: nameOf(i.appid), value: i.readOnly ? undefined : `item:${i.appid}`, key: `item:${i.appid}`, disabled: Boolean(i.readOnly),
     art: artFor(i.appid), verb: 'Options', cls: 'row--download',
-    sub: i.error || (d ? `${downloadLabel(d)}${d.total ? `  ·  ${bytes(d.done)} of ${bytes(d.total)}` : ''}` : i.paused ? 'Paused' : 'Waiting'),
+    sub: i.error || [d ? downloadLabel(d) : where, size && (size.done ? `${bytes(size.done)} of ${bytes(size.total)}` : bytes(size.total))].filter(Boolean).join('  ·  '),
     // A bar only once there is something to show; a row of empty bars reads as broken.
-    meter: d && d.percent > 0 ? d.percent : null, hint: i.readOnly ? null : `#${n + 1}`,
+    meter: size && size.percent > 0 ? size.percent : null, hint: i.readOnly ? null : size ? bytes(size.total) : `#${n + 1}`,
   };
 }
 
@@ -286,9 +297,10 @@ const shape = (m) => JSON.stringify([m.connected, m.enabled, m.paused, m.active 
 
 /** focusApp: appid to start on, when opened from a game. */
 /**
- * The details beside the list (360 theme): the selected download's art, where it's at, a big
- * percentage and bar, and its size / speed / time left. show(info) with { appid, name, state,
- * percent, line } or null.
+ * The details beside the list (360 theme), like the console's: the selected download's art and
+ * name, a big percentage and bar, then its numbers (size, downloaded, speed, fastest, time left)
+ * and, while it's downloading, a graph of its speed over the last minute or so.
+ * show(info) with { appid, name, state, percent, stats: [[label, value]], history } or null.
  */
 function detailPane() {
   const art = h('div', { class: 'dlview__art' });
@@ -297,9 +309,22 @@ function detailPane() {
   const pct = h('div', { class: 'dlview__pct' });
   const fill = h('i');
   const bar = h('div', { class: 'dlview__bar' }, fill);
+  const stats = h('div', { class: 'dlview__stats' });
   const line = h('div', { class: 'dlview__line' });
-  const el = h('div', { class: 'dlview' }, art, h('div', { class: 'dlview__text' }, status, name, pct, bar, line));
+  const graph = h('div', { class: 'dlview__graph' });
+  const el = h('div', { class: 'dlview' }, art, h('div', { class: 'dlview__text' }, status, name, h('div', { class: 'dlview__progress' }, pct, bar), stats, line, graph));
   let shownArt = null;
+  function drawGraph(samples) {
+    const pts = (samples || []).filter((x) => x >= 0);
+    graph.hidden = pts.length < 2;
+    if (graph.hidden) return;
+    const top = Math.max(...pts, 1);
+    const W = 100;
+    const H = 30;
+    const xy = pts.map((v, n) => `${((n / (pts.length - 1)) * W).toFixed(2)},${(H - (v / top) * (H - 2)).toFixed(2)}`);
+    graph.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polygon class="dlview__area" points="0,${H} ${xy.join(' ')} ${W},${H}"/><polyline class="dlview__trace" points="${xy.join(' ')}"/></svg>`
+      + `<span class="dlview__graphtop">${speed(top)}</span>`;
+  }
   function show(info) {
     el.classList.toggle('is-empty', !info);
     if (!info) {
@@ -307,7 +332,8 @@ function detailPane() {
       art.replaceChildren(icon('download', 'dlview__icon'));
       status.textContent = 'all caught up';
       name.textContent = 'Nothing is downloading';
-      pct.textContent = ''; fill.style.width = '0%'; line.textContent = '';
+      pct.textContent = ''; fill.style.width = '0%'; bar.hidden = true;
+      stats.replaceChildren(); line.textContent = ''; drawGraph([]);
       return;
     }
     if (info.appid !== shownArt) {
@@ -315,20 +341,42 @@ function detailPane() {
       art.replaceChildren(icon('download', 'dlview__icon'), artImg(artFor(info.appid), 'dlview__img', { lazy: false }) || '');
     }
     el.classList.toggle('is-paused', /paus/i.test(info.state || ''));
-    status.textContent = (info.state || '').toLowerCase();
+    status.textContent = info.state || '';
     name.textContent = info.name;
     pct.textContent = info.percent != null ? `${info.percent}%` : '';
     bar.hidden = info.percent == null;
     fill.style.width = `${info.percent || 0}%`;
-    line.textContent = info.line || '';
+    stats.replaceChildren(...(info.stats || []).filter(([, v]) => v).map(([k, v]) => h('div', { class: 'dlview__stat' }, h('span', null, k), h('b', null, v))));
+    line.textContent = info.stats?.length ? '' : info.line || '';
+    drawGraph(info.history);
   }
   return { el, show };
+}
+
+/** The numbers for the download Steam is working on now. */
+export function activeDetail(a, paused) {
+  return {
+    ...a,
+    state: paused ? 'Paused' : a.state,
+    stats: [
+      ['Size', a.total ? bytes(a.total) : ''],
+      ['Downloaded', a.total ? bytes(a.done) : ''],
+      ['Speed', paused ? 'Paused' : speed(a.rate) || 'Waiting'],
+      ['Fastest', a.peak ? speed(a.peak) : ''],
+      ['Time left', paused ? '' : timeLeft(a.eta).replace(/ left$/, '')],
+    ],
+    history: paused ? [] : a.history,
+  };
 }
 
 /** What the details show for a list entry (its value), from the model. */
 function detailFor(m, value) {
   const appid = value && /^(item|sched|queue|clear):(\d+)$/.exec(value)?.[2];
-  if (!appid || (m.active && m.active.appid === appid)) return m.active;
+  if (!appid || (m.active && m.active.appid === appid)) {
+    if (m.active) return m.connected ? activeDetail(m.active, m.paused) : m.active;
+    // Nothing downloading (paused, say): show what's next in line rather than an empty panel.
+    return m.queue[0] ? detailFor(m, `item:${m.queue[0].appid}`) : null;
+  }
   const g = findGame(`steam:${appid}`);
   const d = g?.download;
   if (value.startsWith('clear:')) return { appid, name: nameOf(appid), state: 'Finished', percent: 100, line: g?.sizeBytes ? bytes(g.sizeBytes) : '' };
@@ -336,9 +384,14 @@ function detailFor(m, value) {
   if (value.startsWith('queue:')) return { appid, name: nameOf(appid), state: 'Update ready', percent: null, line: 'Select to download it now' };
   const n = m.queue.findIndex((i) => i.appid === appid);
   const item = m.queue[n];
+  const size = item ? sizeOf(item) : null;
   return {
-    appid, name: nameOf(appid), state: item?.paused ? 'Paused' : `Up next · #${n + 1}`,
-    percent: d && d.percent > 0 ? d.percent : null, line: d?.total ? `${bytes(d.done)} of ${bytes(d.total)}` : '',
+    appid, name: nameOf(appid), state: item?.paused ? 'Paused' : size && size.done >= size.total ? 'Downloaded, ready to install' : n === 0 ? 'Up next' : `Waiting · number ${n + 1} in line`,
+    percent: size && size.percent > 0 ? size.percent : null,
+    stats: [
+      ['Size', size ? bytes(size.total) : 'Known once it starts'],
+      ['Downloaded', size?.done ? bytes(size.done) : ''],
+    ],
   };
 }
 
@@ -348,7 +401,9 @@ export async function openDownloads({ focusApp = null } = {}) {
   const x360 = document.body.dataset.theme === 'x360';
   const card = downloadCard({ compact: x360 });
   const detail = detailPane();
-  panel.el.append(detail.el);
+  // Inside the box, beside the list (only the 360 theme shows it).
+  panel.el.querySelector('.panel').append(detail.el);
+  panel.el.detail = detail;   // for tests: show a made-up download in the panel
   let focusedValue = null;
   panel.el.addEventListener('nav-focus', (e) => {
     const row = e.target.closest?.('.row') || e.target;

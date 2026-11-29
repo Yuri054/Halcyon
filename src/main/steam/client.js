@@ -131,6 +131,7 @@ async function downloads() {
         when: Number(i.deferred_time) || 0,
         finishedAt: Number(i.completed_time) || 0,
         error: i.update_error || '',
+        ...itemBytes(i),
       }))
       .sort((a, b) => Number(a.completed) - Number(b.completed) || Number(a.scheduled) - Number(b.scheduled) || a.position - b.position || a.when - b.when);
     return {
@@ -161,11 +162,29 @@ function activeFrom(ov) {
     percent: Math.max(0, Math.min(100, Number(ov.overall_percent_complete) || 0)),
     eta: Number(ov.overall_estimated_time_remaining_sec),
     rate: Number(ov.update_network_bytes_per_second) || 0,
+    peak: Number(ov.update_peak_network_bytes_per_second) || 0,
+    // Steam's recent speed samples, oldest first, for a graph of how the download is going.
+    history: (Array.isArray(ov.history) ? ov.history : []).filter((x) => x && !x.is_upload).slice(-60).map((x) => Number(x.network_bytes_per_second) || 0),
     disk: Number(ov.update_disc_bytes_per_second) || 0,
     downloaded: net ? Number(net.bytes_in_progress) || 0 : 0,
     toDownload: net ? Number(net.bytes_total) || 0 : 0,
     install: Boolean(ov.update_is_install),
   };
+}
+
+/**
+ * How much an item has to download and has done, summed over its parts (the game, its workshop
+ * items, ...). Steam fills these in once it has started on the item; before that they're 0.
+ */
+function itemBytes(i) {
+  let total = 0;
+  let done = 0;
+  for (const t of Array.isArray(i.update_type_info) ? i.update_type_info : []) {
+    const net = Array.isArray(t.progress) ? t.progress[1] : null;
+    total += Number(net?.bytes_total) || 0;
+    done += Number(net?.bytes_in_progress) || 0;
+  }
+  return { total, done: Math.min(done, total) };
 }
 
 const ACTIONS = {

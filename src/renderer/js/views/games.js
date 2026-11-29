@@ -121,8 +121,29 @@ export function createGames() {
       t.style.opacity = k < 0 || k >= fit ? '0' : '1';
     }
     lastFirst = cfirst;
+    classicCentre();
+    requestAnimationFrame(classicCentre);
     if (doFocus) focus.focus(cTiles.get(csel), { layer: focus.base(), scroll: false });
   }
+  /** Up or down so the row of cards sits in the middle of the screen (not just of the space under the buttons). */
+  function classicCentre() {
+    const nxe = grid.querySelector('.nxe');
+    const row = nxe?.querySelector('.nxe__row');
+    if (!row) return;
+    const was = Number(nxe.dataset.shift || 0);
+    const r = row.getBoundingClientRect();
+    if (!r.height) return;   // not on screen yet
+    // Never up into the Show / Search / View / Sort buttons.
+    const bar = tools.getBoundingClientRect();
+    const naturalTop = r.top - was;
+    let shift = window.innerHeight / 2 - (naturalTop + r.height / 2);
+    if (bar.height) shift = Math.max(shift, bar.bottom + 16 - naturalTop);
+    shift = Math.round(shift);
+    if (shift === was) return;
+    nxe.dataset.shift = String(shift);
+    nxe.style.transform = shift ? `translateY(${shift}px)` : '';
+  }
+  window.addEventListener('resize', () => { if (view() === 'classic') classicCentre(); });
   function classicMove(step) {
     const next = Math.max(0, Math.min(shown.length - 1, csel + step));
     if (next === csel) return false;

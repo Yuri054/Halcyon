@@ -1380,3 +1380,6 @@ body[data-theme='x360']:has(.layer--community:not(.is-closing)) #hints { left: c
 body[data-theme='x360'].x360-centerTabs .view--games .gamesfront__grid { margin-left: max(0px, calc((100vw - var(--row) * 5.24 - 0.4rem) / 2 - var(--gutter))); }
 /* Friends in the Guide: their pictures square, sized to the row. */
 [data-theme='x360'] .layer--guide .row--friend .row__thumb { width: 2.8rem; aspect-ratio: 1; border-radius: 0; }
+/* My Games in Classic (section names hidden): the buttons move up into the room they leave, so the
+   cards can sit in the middle of the screen. */
+body[data-theme='x360'] .view--games.is-mygames-classic > .toolbar { margin-top: -7.5rem; }

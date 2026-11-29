@@ -467,4 +467,29 @@ function setGuideFocusesSteam(on) {
   return run(`SteamClient.Settings.SetSetting(${JSON.stringify(boolSetting(GUIDE_FOCUS_FIELD, on))})`);
 }
 
-module.exports = { evaluate, enabled, setEnabled, downloads, control, flattenItems, activeFrom, setGuideFocusesSteam, guideFocusesSteam, setInGameOverlay, leaveBigPicture, gameActions, skipShaders, runGame, terminateApp, uninstallApp, installApp, installFolders, hideMainWindow, installLaunchHooks, launchHookStatus, blockOverlayFor, takeAchievements, boolSetting, PORT };
+/** A Steam game's launch options and Steam Play tool: { ok, launchOptions, tool, toolName }. */
+async function appLinux(appid) {
+  try {
+    const r = await evaluate(`new Promise((done) => {
+      let h = null;
+      const t = setTimeout(() => { try { h && h.unregister(); } catch (e) {} done(null); }, 4000);
+      h = SteamClient.Apps.RegisterForAppDetails(${Number(appid)}, (d) => {
+        clearTimeout(t); try { h.unregister(); } catch (e) {}
+        done({ launchOptions: d.strLaunchOptions || '', tool: d.strCompatToolName || '', toolName: d.strCompatToolDisplayName || '' });
+      });
+    })`, 8000);
+    return r ? { ok: true, ...r } : { ok: false, error: 'Steam didn’t say.' };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+/** Change a Steam game's launch options and/or Steam Play tool ('' = back to Steam's choice). */
+async function setAppLinux(appid, { launchOptions, tool } = {}) {
+  try {
+    const id = Number(appid);
+    if (typeof launchOptions === 'string') await evaluate(`SteamClient.Apps.SetAppLaunchOptions(${id}, ${JSON.stringify(launchOptions)})`);
+    if (typeof tool === 'string') await evaluate(`SteamClient.Apps.SpecifyCompatTool(${id}, ${JSON.stringify(tool)})`);
+    return { ok: true };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+module.exports = { appLinux, setAppLinux, evaluate, enabled, setEnabled, downloads, control, flattenItems, activeFrom, setGuideFocusesSteam, guideFocusesSteam, setInGameOverlay, leaveBigPicture, gameActions, skipShaders, runGame, terminateApp, uninstallApp, installApp, installFolders, hideMainWindow, installLaunchHooks, launchHookStatus, blockOverlayFor, takeAchievements, boolSetting, PORT };

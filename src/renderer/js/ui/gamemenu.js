@@ -9,6 +9,7 @@ import { toast } from './toast.js';
 import { artImg, fallbackArt } from './art.js';
 import { openGameAchievements, openRetroAchievements, achievementLine, retroFor } from './achievements.js';
 import { chooseArtwork } from './artpicker.js';
+import { openLinuxSettings } from './linuxsettings.js';
 import { cropBackground } from './cropper.js';
 
 const cover = (g) => h('div', { class: 'panel__art' }, fallbackArt(g), artImg(g.art.cover, 'panel__art-img', { lazy: false }));
@@ -79,6 +80,7 @@ export async function gameMenu(id, { extra = [] } = {}) {
         g.source === 'custom'
           ? { label: 'Edit game', value: 'edit', iconName: 'pencil' }
           : { label: 'Rename', value: 'rename', iconName: 'pencil', hint: g.name !== g.originalName ? 'Custom' : '' },
+        g.source !== 'app' && { label: 'Linux settings', value: 'linux', iconName: 'gear', verb: 'Open', sub: g.source === 'steam' ? 'Proton, GameMode, MangoHud, Gamescope, frame limit' : 'GameMode, MangoHud, Gamescope, frame limit' },
         { label: 'Controller support', value: 'controller', iconName: 'pad', hint: controllerLabel(g), verb: 'Change', sub: 'Decides whether the controller filter hides this game' },
         { label: g.hidden ? 'Unhide' : 'Hide from library', value: 'hide', iconName: 'eyeOff' },
         g.source === 'custom' && { label: 'Delete game', value: 'delete', iconName: 'trash', danger: true },
@@ -121,6 +123,7 @@ export async function gameMenu(id, { extra = [] } = {}) {
       if (file) await api.game.patch(id, { [choice]: file });
     }
     if (choice === 'crop') await cropBackground(id);
+    if (choice === 'linux') await openLinuxSettings(id, panel);
     if (choice === 'pickArt') {
       if (!state.lib.scraper.hasKey) toast('Add your SteamGridDB API key under Settings › artwork first.', { type: 'error', title: 'No API key' });
       else await chooseArtwork(id, 'cover');

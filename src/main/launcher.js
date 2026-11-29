@@ -9,12 +9,13 @@ const system = require('./system');
 const steamClient = require('./steam/client');
 const diary = require('./log');
 const stores = require('./stores');
+const linuxopts = require('./linuxopts');
 const { expandHome, isDir, HOME } = require('./util');
 
 const EARLY_EXIT_MS = 4000;
 const HANDOFF_MS = 1500; // a clean exit this fast is a wrapper handing off, not a play session
 
-function run(argv, { cwd, shell = false, onExit } = {}) {
+function run(argv, { cwd, shell = false, env = null, onExit } = {}) {
   return new Promise((resolve) => {
     let settled = false;
     const done = (result) => { if (!settled) { settled = true; resolve(result); } };
@@ -22,8 +23,8 @@ function run(argv, { cwd, shell = false, onExit } = {}) {
     const started = Date.now();
     try {
       child = shell
-        ? spawn('/bin/sh', ['-c', argv], { cwd, detached: true, stdio: 'ignore' })
-        : spawn(argv[0], argv.slice(1), { cwd, detached: true, stdio: 'ignore' });
+        ? spawn('/bin/sh', ['-c', argv], { cwd, env: env ? { ...process.env, ...env } : process.env, detached: true, stdio: 'ignore' })
+        : spawn(argv[0], argv.slice(1), { cwd, env: env ? { ...process.env, ...env } : process.env, detached: true, stdio: 'ignore' });
     } catch (err) {
       return done({ ok: false, error: err.message });
     }
@@ -187,6 +188,17 @@ class Launcher {
       const direct = await steamClient.runGame(launch.appid);
       if (direct.ok) return this.afterSteamStart(game, id, launch);
       // Steam not answering: fall back to the link below.
+    }
+
+    // The game's Linux settings (GameMode, MangoHud, Gamescope, frame cap) for games Halcyon
+    // starts itself; Steam games carry theirs in Steam's launch options.
+    if (launch.type !== 'steam') {
+      const own = (config.games[id] || {}).linux;
+      if (own) {
+        const w = linuxopts.wrap(own, (await linuxopts.tools()).host);
+        if (w.prefix.length) argv = typeof argv === 'string' ? `${w.prefix.map((x) => JSON.stringify(x)).join(' ')} ${argv}` : [...w.prefix, ...argv];
+        if (Object.keys(w.env).length) opts = { ...opts, env: w.env };
+      }
     }
 
     // HALCYON_DRY_RUN=1 resolves real launches without starting anything (for UI testing).

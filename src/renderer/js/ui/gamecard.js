@@ -8,6 +8,7 @@ import { openPanel } from './dialog.js';
 import { artImg, fallbackArt } from './art.js';
 import { openGameAchievements, openRetroAchievements, retroFor, gameScore } from './achievements.js';
 import { gameMenu } from './gamemenu.js';
+import { openLinuxSettings } from './linuxsettings.js';
 import { cardPending, cardIn } from './card.js';
 
 /** The facts block at the top of the card. */
@@ -47,6 +48,7 @@ export async function openGameCard(id) {
         g.source === 'steam' && { label: 'Achievements', value: 'achievements', key: 'achievements', iconName: 'trophy', verb: 'Open' },
         retroFor(g) && { label: 'RetroAchievements', value: 'retro', key: 'retro', iconName: 'trophy', verb: 'Open' },
         { label: g.favorite ? 'Remove from favorites' : 'Add to favorites', value: 'fav', key: 'fav', iconName: 'star' },
+        g.source !== 'app' && { label: 'Linux settings', value: 'linux', key: 'linux', iconName: 'gear', verb: 'Open', sub: g.source === 'steam' ? 'Proton, GameMode, MangoHud, Gamescope, frame limit' : 'GameMode, MangoHud, Gamescope, frame limit' },
         { label: 'More options', value: 'more', key: 'more', iconName: 'list', verb: 'Open', sub: 'Artwork, collections, rename, hide and more' },
       ].filter(Boolean),
     });
@@ -57,6 +59,7 @@ export async function openGameCard(id) {
     if (pick === 'play') { await panel.close(); app.launch(g.id); return; }
     if (pick === 'achievements') await openGameAchievements(g.id.slice(6), panel);
     if (pick === 'retro') await openRetroAchievements(retroFor(g), panel);
+    if (pick === 'linux') await openLinuxSettings(g.id, panel);
     if (pick === 'fav') await api.game.patch(g.id, { favorite: !g.favorite });
     if (pick === 'more') { await panel.close(); await gameMenu(g.id); return; }
     panel.el.classList.remove('layer--achlist');

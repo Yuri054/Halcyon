@@ -100,4 +100,59 @@ function findCommon(buf, start, end, strings) {
   return found;
 }
 
-module.exports = { readIcons };
+/**
+ * Steam Play's compatibility tools as Steam lists them (app 891390, "SteamPlay 2.0 Manifests"):
+ * [{ name: 'proton_10', display: 'Proton 10.0-4', appid }], newest Proton first.
+ */
+function compatTools(file) {
+  let buf;
+  try { buf = fs.readFileSync(file); } catch { return []; }
+  if (buf.readUInt32LE(0) !== MAGIC_29) return [];
+  const tableAt = Number(buf.readBigUInt64LE(8));
+  const strings = [];
+  let p = tableAt;
+  const count = buf.readUInt32LE(p);
+  p += 4;
+  for (let n = 0; n < count; n++) { const e = buf.indexOf(0, p); strings.push(buf.toString('utf8', p, e)); p = e + 1; }
+  let pos = 16;
+  for (;;) {
+    const appid = buf.readUInt32LE(pos);
+    if (appid === 0) return [];
+    const size = buf.readUInt32LE(pos + 4);
+    const next = pos + 8 + size;
+    if (appid === 891390) {
+      // A small key/value walk: collect extended > compat_tools > <name> > display_name / appid.
+      let q = pos + 8 + 60;
+      const stack = [];
+      const tools = {};
+      while (q < next) {
+        const t = buf[q++];
+        if (t === 0x08) { if (!stack.length) break; stack.pop(); continue; }
+        const k = strings[buf.readUInt32LE(q)];
+        q += 4;
+        const where = stack.join('/');
+        if (t === 0x00) { stack.push(k); continue; }
+        if (t === 0x01) {
+          const e = buf.indexOf(0, q);
+          const v = buf.toString('utf8', q, e);
+          q = e + 1;
+          const m = /(?:^|\/)compat_tools\/([^/]+)$/.exec(where);
+          if (m && k === 'display_name') (tools[m[1]] = tools[m[1]] || {}).display = v;
+          continue;
+        }
+        if (t === 0x02 || t === 0x03 || t === 0x04 || t === 0x06) {
+          const m = /(?:^|\/)compat_tools\/([^/]+)$/.exec(where);
+          if (m && k === 'appid') (tools[m[1]] = tools[m[1]] || {}).appid = buf.readUInt32LE(q);
+          q += 4;
+          continue;
+        }
+        if (t === 0x07 || t === 0x0a) { q += 8; continue; }
+        break;
+      }
+      return Object.entries(tools).filter(([, v]) => v.display).map(([name, v]) => ({ name, display: v.display, appid: v.appid || 0 }));
+    }
+    pos = next;
+  }
+}
+
+module.exports = { readIcons, compatTools };

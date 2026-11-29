@@ -12,7 +12,7 @@ fully functional Linux gaming front-end. Ticked items are done.
       Spotify, Moonlight… launched like games. Brings back the 360's seventh tab.
 - [x] **Other stores** — games from Heroic (Epic / GOG), Lutris and itch.io in the library
       beside Steam and the emulators.
-- [ ] **Per-game Linux settings** in the game card — Proton version, launch options,
+- [x] **Per-game Linux settings** in the game card — Proton version, launch options,
       MangoHud, Gamescope, frame cap, GameMode.
 - [ ] **Fix or retire the Halcyon theme** — outdated and broken; it's the default for new
       users. Bring it up to date or make the 360 theme the default.

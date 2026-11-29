@@ -817,6 +817,43 @@ if (!app.requestSingleInstanceLock()) {
       if (r.ok) for (const ms of [4000, 12000, 30000]) setTimeout(() => rescan().catch(() => {}), ms);
       return r;
     });
+    // Per-game Linux settings: Steam games through Steam (launch options, Steam Play tool),
+    // other games kept by Halcyon and applied when it starts them.
+    const linuxopts = require('./linuxopts');
+    handle('linux:get', async (id) => {
+      const g = library.get(String(id || ''));
+      if (!g) return { ok: false, error: 'Unknown game.' };
+      const install = (library.raw.steam.installs || [])[0] || null;
+      const t = await linuxopts.tools(install);
+      if (g.source === 'steam') {
+        const appid = g.id.slice(6);
+        if (!steamClient.enabled(library.raw.steam.installs || [])) return { ok: false, needsControls: true, error: 'Changing a Steam game’s settings needs Steam’s controls (Settings › Steam).' };
+        const r = await steamClient.appLinux(appid);
+        if (!r.ok) return { ok: false, error: r.offline ? 'Steam isn’t answering. Is it running?' : r.error };
+        const forced = linuxopts.forcedTools(install)[appid] || null;
+        return { ok: true, kind: 'steam', settings: linuxopts.parse(r.launchOptions), launchOptions: r.launchOptions,
+          tool: forced, toolNow: r.toolName, protons: linuxopts.protonList(install), available: t.steam };
+      }
+      const own = (cfg().games[g.id] || {}).linux || {};
+      return { ok: true, kind: 'halcyon', settings: { gamemode: false, mangohud: false, gamescope: null, fps: 0, before: '', after: '', ...own }, available: t.host };
+    });
+    handle('linux:set', async (id, patch) => {
+      const g = library.get(String(id || ''));
+      if (!g) return { ok: false, error: 'Unknown game.' };
+      const install = (library.raw.steam.installs || [])[0] || null;
+      if (g.source === 'steam') {
+        const appid = g.id.slice(6);
+        const t = await linuxopts.tools(install);
+        const out = {};
+        if (patch && patch.settings) out.launchOptions = linuxopts.compose(patch.settings, t.steam);
+        if (patch && typeof patch.tool === 'string') out.tool = patch.tool;
+        if (process.env.HALCYON_DRY_RUN) { console.log('[dry-run] would set Steam', appid, JSON.stringify(out)); return { ok: true, dryRun: true, ...out }; }
+        const r = await steamClient.setAppLinux(appid, out);
+        return r.ok ? { ok: true, ...out } : { ok: false, error: r.error };
+      }
+      library.patchGame(g.id, { linux: patch && patch.settings ? { gamemode: Boolean(patch.settings.gamemode), mangohud: Boolean(patch.settings.mangohud), gamescope: patch.settings.gamescope || null, fps: Number(patch.settings.fps) || 0 } : null });
+      return { ok: true };
+    });
     // The apps tab: installed programs (desktop entries) the person has put there.
     const appsList = require('./apps');
     handle('apps:installed', () => {

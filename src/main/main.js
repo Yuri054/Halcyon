@@ -1062,6 +1062,21 @@ if (!app.requestSingleInstanceLock()) {
       const mine = id === acct.id;
       return { ok: true, mine, ...facts, achievements: mine ? gamercard.recentAchievements(path.join(app.getPath('userData'), 'achievements'), nameOf) : [] };
     });
+    // Messages and Party (the Guide's blades): Steam's one-to-one chats and voice chat.
+    const chatOk = () => steamClient.enabled(library.raw.steam.installs || []);
+    const noChat = { ok: false, needsControls: true, error: 'Messages need Steam’s controls (Settings › Steam).' };
+    handle('chat:list', () => (chatOk() ? steamClient.chats() : noChat));
+    handle('chat:messages', (accountid) => (chatOk() ? steamClient.chatMessages(accountid) : noChat));
+    handle('chat:send', (accountid, text) => {
+      if (!chatOk()) return noChat;
+      if (process.env.HALCYON_DRY_RUN) { console.log('[dry-run] would send a chat message to', accountid); return { ok: true, dryRun: true }; }
+      return steamClient.sendChat(accountid, text);
+    });
+    handle('chat:voice', (accountid, on) => {
+      if (!chatOk()) return noChat;
+      if (process.env.HALCYON_DRY_RUN) { console.log('[dry-run] would', on ? 'start' : 'end', 'voice chat with', accountid); return { ok: true, dryRun: true }; }
+      return steamClient.voice(accountid, Boolean(on));
+    });
     handle('friends:list', () => friends.snapshot());
     handle('friends:refresh', () => friends.refresh({ force: true }));
     // Comparing achievements with a friend, using the dashboard's own library and achievements.

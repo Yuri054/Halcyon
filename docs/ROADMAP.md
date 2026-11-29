@@ -22,7 +22,7 @@ fully functional Linux gaming front-end. Ticked items are done.
       DualShock / DualSense light bars set to the player's colour.
 - [x] **Gamer card** — your profile as a card (gamerscore, recently played, recent
       achievements); friends' cards the same, with the achievement comparison.
-- [ ] **Messages and Party in the Guide** — Steam chat messages and voice chat as the
+- [x] **Messages and Party in the Guide** — Steam chat messages and voice chat as the
       360's blades.
 - [ ] **Quickplay row** — the "jump back in" strip of the last few games and apps.
 - [ ] **Bing-style search** — one search across games, store, movies, music and friends.

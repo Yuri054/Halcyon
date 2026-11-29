@@ -7,6 +7,7 @@ import * as focus from '../core/focus.js';
 import { sfx } from '../core/sfx.js';
 import { cardPending, cardIn, handCard } from './card.js';
 import { openControllers } from './bluetooth.js';
+import { messageRows, partyRows, openChat, startParty } from './chat.js';
 import { api, state, visibleGames, sortGames, fmt } from '../core/state.js';
 import { app } from '../core/bus.js';
 import { openPanel } from './dialog.js';
@@ -34,7 +35,7 @@ const POWER = {
   exit: { label: 'Exit to desktop', iconName: 'exit', title: 'Exit to desktop?', subtitle: 'Halcyon will close. Running games are not affected.' },
 };
 
-const BLADES = { games: 'games & apps', home: 'home', friends: 'friends', downloads: 'downloads', system: 'settings' };
+const BLADES = { games: 'games & apps', home: 'home', friends: 'friends', messages: 'messages', party: 'party', downloads: 'downloads', system: 'settings' };
 
 /** Which blade an initial selection belongs to. */
 const bladeFor = (select) => (!select ? 'home' : select.startsWith('power:') || select === 'volume' ? 'system' : select.startsWith('play:') ? 'games' : 'home');
@@ -92,8 +93,16 @@ export async function openGuide({ select = null } = {}) {
   const friendsOn = Boolean(state.lib.steamAccount?.hasKey);
   if (friendsOn) await refreshFriends().catch(() => {});
   const blades = overTask
-    ? [playing.some((p) => p.quittable) && 'home', friendsOn && 'friends', 'system'].filter(Boolean)
-    : ['games', 'home', friendsOn && 'friends', steamHere && 'downloads', 'system'].filter(Boolean);
+    ? [playing.some((p) => p.quittable) && 'home', friendsOn && 'friends', friendsOn && 'messages', friendsOn && 'party', 'system'].filter(Boolean)
+    : ['games', 'home', friendsOn && 'friends', friendsOn && 'messages', friendsOn && 'party', steamHere && 'downloads', 'system'].filter(Boolean);
+  // Steam chats (Messages, Party): fetched in the background; the blade redraws when they come.
+  let chatList = null;
+  let repaint = false;
+  const loadChats = () => api.chat.list().catch((err) => ({ ok: false, error: err.message })).then((r) => {
+    chatList = r;
+    if (!me.dead && (blade === 'messages' || blade === 'party')) { repaint = true; panel.cancel(); }
+  });
+  if (friendsOn) loadChats();
   let blade = blades.includes(bladeFor(select)) ? bladeFor(select) : blades.includes('home') ? 'home' : blades[0];
 
   let switchTo = null;
@@ -158,6 +167,8 @@ export async function openGuide({ select = null } = {}) {
         { label: 'All friends', value: 'friends', key: 'friends', iconName: 'user', hint: `${on.length} / ${all.length}`, verb: 'Open' },
       ];
     }
+    if (blade === 'messages') return messageRows(chatList);
+    if (blade === 'party') return partyRows(chatList);
     if (blade === 'downloads') {
       const showCard = Boolean(dl && (dl.active || dl.paused));
       const next = dl ? [...dl.queue.map((i, n) => ({ appid: i.appid, hint: `#${n + 1}` })), ...dl.scheduled.map((i) => ({ appid: i.appid, hint: 'later' })),
@@ -204,6 +215,7 @@ export async function openGuide({ select = null } = {}) {
     });
     if (first) { first = false; cardIn(panel.el, body); }
     const pick = await asking;
+    if (repaint) { repaint = false; selected = panel.el.querySelector('.row.is-focused')?.itemValue ?? selected; continue; }
     if (switchTo === '@home') { after = () => app.go('home', { enter: true }); break; }
     if (switchTo) {
       const dir = blades.indexOf(switchTo) > blades.indexOf(blade) ? 'right' : 'left';
@@ -268,6 +280,9 @@ export async function openGuide({ select = null } = {}) {
       break;
     }
     if (pick.startsWith('friend:')) { await friendMenu(pick.slice(7), panel); continue; }
+    if (pick.startsWith('chat:')) { const [, acct, sid] = pick.split(':'); await openChat(panel, acct, sid); loadChats(); continue; }
+    if (pick === 'party') { await startParty(panel); loadChats(); continue; }
+    if (pick.startsWith('voiceoff:')) { await api.chat.voice(pick.slice(9), false).catch(() => {}); chatList = null; loadChats(); continue; }
 
     if (pick.startsWith('power:')) {
       const id = pick.slice(6);

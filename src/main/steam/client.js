@@ -492,4 +492,77 @@ async function setAppLinux(appid, { launchOptions, tool } = {}) {
   } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
 }
 
-module.exports = { appLinux, setAppLinux, evaluate, enabled, setEnabled, downloads, control, flattenItems, activeFrom, setGuideFocusesSteam, guideFocusesSteam, setInGameOverlay, leaveBigPicture, gameActions, skipShaders, runGame, terminateApp, uninstallApp, installApp, installFolders, hideMainWindow, installLaunchHooks, launchHookStatus, blockOverlayFor, takeAchievements, boolSetting, PORT };
+// ---- Steam chat (Messages and Party in the Guide), through Steam's own friends interface.
+const STEAM64 = 76561197960265728n;
+const sid = (accountid) => String(STEAM64 + BigInt(accountid));
+
+/** Recent one-to-one chats: { ok, chats: [{ accountid, steamid, name, unread, time, last, voice }], unread, voice }. */
+async function chats() {
+  try {
+    const r = await evaluate(`(() => {
+      const app = g_FriendsUIApp; const cs = app.ChatStore;
+      const self = app.FriendStore.self && app.FriendStore.self.accountid;
+      const recent = (cs.FriendChatStore.GetFriendChatsByLastChatTime ? cs.FriendChatStore.GetFriendChatsByLastChatTime() : cs.GetRecentChats()) || [];
+      const vs = app.VoiceChatStore || cs.VoiceChat;
+      const active = vs && vs.GetActiveOneOnOneVoiceChatAccountID ? vs.GetActiveOneOnOneVoiceChatAccountID() : 0;
+      return {
+        self,
+        chats: recent.filter((c) => c && c.accountid_partner).slice(0, 12).map((c) => {
+          const m = (c.GetLastMessage && c.GetLastMessage()) || (c.chat_messages || c.m_rgChatMessages || []).slice(-1)[0] || null;
+          return { accountid: c.accountid_partner, name: c.name || (c.chat_partner && c.chat_partner.display_name) || '', unread: c.unread_message_count || 0,
+            time: c.time_last_message || 0, last: m ? String(m.strMessage || '') : '', lastMine: m ? m.unAccountID === self : false, voice: Boolean(c.BVoiceActive && c.BVoiceActive()) };
+        }),
+        voice: active ? { accountid: active, micMuted: Boolean(vs.IsMicMuted && vs.IsMicMuted()) } : null,
+      };
+    })()`, 8000);
+    const list = (r.chats || []).map((c) => ({ ...c, steamid: sid(c.accountid) }));
+    return { ok: true, chats: list, unread: list.reduce((n, c) => n + c.unread, 0), voice: r.voice ? { ...r.voice, steamid: sid(r.voice.accountid) } : null };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+/** A chat's latest messages (loading them if Steam hasn't yet): { ok, messages: [{ mine, text, time }] }. */
+async function chatMessages(accountid, count = 40) {
+  const id = Number(accountid);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Unknown chat.' };
+  try {
+    const r = await evaluate(`(async () => {
+      const app = g_FriendsUIApp; const fc = app.ChatStore.GetFriendChat(${id});
+      if (!fc) return null;
+      if (!fc.m_bChatLogsLoaded && fc.LoadChatLogs) { try { await fc.LoadChatLogs(); } catch (e) {} }
+      const self = app.FriendStore.self && app.FriendStore.self.accountid;
+      return (fc.chat_messages || fc.m_rgChatMessages || []).slice(-${Math.max(1, Math.min(100, count))}).filter((m) => !m.BIsServerMessage || !m.BIsServerMessage())
+        .map((m) => ({ mine: m.unAccountID === self, text: String(m.strMessage || ''), time: m.rtTimestamp || 0 }));
+    })()`, 15000);
+    return r ? { ok: true, messages: r } : { ok: false, error: 'Steam has no chat with them.' };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+/** Send a message in a one-to-one chat. */
+async function sendChat(accountid, text) {
+  const id = Number(accountid);
+  const msg = String(text || '').trim().slice(0, 4000);
+  if (!Number.isInteger(id) || id <= 0 || !msg) return { ok: false, error: 'Nothing to send.' };
+  try {
+    const r = await evaluate(`(() => { const fc = g_FriendsUIApp.ChatStore.GetFriendChat(${id}); if (!fc) return false; fc.SendChatMessage(${JSON.stringify(msg)}); return true; })()`, 8000);
+    return r ? { ok: true } : { ok: false, error: 'Steam has no chat with them.' };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+/** Start or end a voice chat (party) with a friend. */
+async function voice(accountid, on) {
+  const id = Number(accountid);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: 'Unknown friend.' };
+  try {
+    const r = await evaluate(`(() => {
+      const fc = g_FriendsUIApp.ChatStore.GetFriendChat(${id}); if (!fc) return 'nochat';
+      if (${on ? 'true' : 'false'} && fc.BIsVoiceAllowed && !fc.BIsVoiceAllowed()) return 'notallowed';
+      const now = Boolean(fc.BVoiceActive && fc.BVoiceActive());
+      if (now !== ${on ? 'true' : 'false'}) fc.ToggleVoiceChat();
+      return 'ok';
+    })()`, 8000);
+    if (r === 'ok') return { ok: true };
+    return { ok: false, error: r === 'notallowed' ? 'Steam doesn’t allow a voice chat with them right now.' : 'Steam has no chat with them.' };
+  } catch (err) { return { ok: false, offline: Boolean(err.offline), error: err.message }; }
+}
+
+module.exports = { chats, chatMessages, sendChat, voice, appLinux, setAppLinux, evaluate, enabled, setEnabled, downloads, control, flattenItems, activeFrom, setGuideFocusesSteam, guideFocusesSteam, setInGameOverlay, leaveBigPicture, gameActions, skipShaders, runGame, terminateApp, uninstallApp, installApp, installFolders, hideMainWindow, installLaunchHooks, launchHookStatus, blockOverlayFor, takeAchievements, boolSetting, PORT };

@@ -1533,3 +1533,12 @@ body[data-theme='x360'].x360-centerTabs .view--apps .block--apps { margin-left: 
 .gcard2__achpts b { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #8a8a8a; color: #fff; font-size: 0.7rem; }
 .gcard2__note { font-size: 1.15rem; color: #7a7a7a; }
 body[data-theme='x360']:has(.layer--gcard:not(.is-closing)) #hints { left: calc(50% - min(40rem, 50vw - 4rem)); }
+
+/* Messages in the Guide: a conversation's lines; yours to the right in green. */
+.chatline { width: 100%; padding: 0.5rem 0.9rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.chatline__text { align-self: flex-start; max-width: 85%; padding: 0.45rem 0.8rem; background: #fff; color: #262626; font-size: 1.25rem; line-height: 1.3; box-shadow: 0 0.1rem 0.3rem rgba(0, 0, 0, 0.12); white-space: pre-wrap; word-break: break-word; }
+.chatline.is-mine .chatline__text { align-self: flex-end; background: #d9f0c5; }
+.chatline__when { font-size: 0.85rem; color: #7a7a7a; }
+.chatline.is-mine .chatline__when { align-self: flex-end; }
+[data-theme='x360'] .layer--guide .row--card .chatline { background: transparent; }
+.row--unread .row__hint { display: inline-grid; place-items: center; min-width: 1.8rem; height: 1.8rem; padding: 0 0.4rem; border-radius: 0.9rem; background: var(--x-green, #57b51a); color: #fff !important; font-size: 1.05rem !important; }

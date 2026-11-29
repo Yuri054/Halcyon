@@ -4,6 +4,8 @@
 const fs = require('fs');
 const path = require('path');
 const vdf = require('./vdf');
+const { readIcons } = require('./appinfo');
+const { iconPng } = require('./icons');
 const { HOME, expandHome, isDir, realpath, which, flatpakInstalled, mediaUrl, uniqueBy } = require('../util');
 
 const FLATPAK_ID = 'com.valvesoftware.Steam';
@@ -75,6 +77,25 @@ const ART_FILES = {
   header: ['header.jpg', 'library_header.jpg'],
 };
 
+/**
+ * A game's icon, best first: the largest picture in its Steam desktop icon (up to 256 px), then
+ * Steam's small 32 px one, from the cache or Steam's servers. Both are named in Steam's app info.
+ */
+function gameIcons(install, appid, byName, remote) {
+  const names = readIcons(path.join(install.root, 'appcache/appinfo.vdf')).get(String(appid)) || {};
+  const out = [];
+  if (names.clienticon) {
+    const png = iconPng(path.join(install.root, 'steam/games', `${names.clienticon}.ico`), String(appid));
+    if (png) out.push(mediaUrl(png));
+  }
+  if (names.icon) {
+    const small = byName.get(`${names.icon}.jpg`);
+    if (small) out.push(mediaUrl(small));
+    else if (remote) out.push(`https://shared.steamstatic.com/steamcommunity/public/images/apps/${appid}/${names.icon}.jpg`);
+  }
+  return out;
+}
+
 function findArt(install, users, appid, remote) {
   const found = { cover: [], hero: [], logo: [], header: [] };
 
@@ -117,6 +138,7 @@ function findArt(install, users, appid, remote) {
     hero: found.hero.map(mediaUrl),
     logo: found.logo.map(mediaUrl),
     header: found.header.map(mediaUrl),
+    icon: gameIcons(install, appid, byName, remote),
   };
   if (remote) {
     const cdn = `https://shared.steamstatic.com/store_item_assets/steam/apps/${appid}`;

@@ -35,6 +35,14 @@ export function artFor(appid) {
   return g ? [...g.art.hero, ...g.art.cover, cdn] : [cdn];
 }
 
+/** A game's icon, when it has one: for list rows, where a small square reads better than art. */
+export function iconFor(appid) {
+  const g = findGame(`steam:${appid}`);
+  return g?.art.icon?.length ? g.art.icon : null;
+}
+/** Row picture: the icon (square) if there is one, else the landscape art. */
+const rowArt = (appid) => (iconFor(appid) ? { art: iconFor(appid), cls: 'row--download row--icon' } : { art: artFor(appid), cls: 'row--download' });
+
 // -------------------------------------------------------------- formatting
 
 export function bytes(n) {
@@ -283,7 +291,7 @@ function queueRow(i, n) {
   const where = i.paused ? 'Paused' : size && size.done >= size.total ? 'Downloaded, ready to install' : n === 0 ? 'Next' : 'Waiting';
   return {
     label: nameOf(i.appid), value: i.readOnly ? undefined : `item:${i.appid}`, key: `item:${i.appid}`, disabled: Boolean(i.readOnly),
-    art: artFor(i.appid), verb: 'Options', cls: 'row--download',
+    ...rowArt(i.appid), verb: 'Options',
     sub: i.error || [d ? downloadLabel(d) : where, size && (size.done ? `${bytes(size.done)} of ${bytes(size.total)}` : bytes(size.total))].filter(Boolean).join('  ·  '),
     // A bar only once there is something to show; a row of empty bars reads as broken.
     meter: size && size.percent > 0 ? size.percent : null, hint: i.readOnly ? null : size ? bytes(size.total) : `#${n + 1}`,
@@ -428,11 +436,11 @@ export async function openDownloads({ focusApp = null } = {}) {
         m.queue.length > 0 && { heading: 'Up next' },
         ...m.queue.map((i, n) => queueRow(i, n)),
         (m.scheduled.length + m.waiting.length) > 0 && { heading: 'Updates waiting' },
-        ...m.scheduled.map((i) => ({ label: nameOf(i.appid), value: `sched:${i.appid}`, key: `sched:${i.appid}`, art: artFor(i.appid), cls: 'row--download', verb: 'Options', sub: scheduledText(i.when) })),
-        ...m.waiting.map((g) => ({ label: g.name, value: `queue:${g.id.slice(6)}`, key: `queue:${g.id.slice(6)}`, art: artFor(g.id.slice(6)), cls: 'row--download', verb: 'Update', sub: 'Update ready to download' })),
+        ...m.scheduled.map((i) => ({ label: nameOf(i.appid), value: `sched:${i.appid}`, key: `sched:${i.appid}`, ...rowArt(i.appid), verb: 'Options', sub: scheduledText(i.when) })),
+        ...m.waiting.map((g) => ({ label: g.name, value: `queue:${g.id.slice(6)}`, key: `queue:${g.id.slice(6)}`, ...rowArt(g.id.slice(6)), verb: 'Update', sub: 'Update ready to download' })),
         m.finished.length > 0 && { heading: 'Finished' },
         m.finished.length > 1 && { label: 'Clear all finished', value: 'clearAll', key: 'clearAll', iconName: 'check', sub: `${m.finished.length} downloads` },
-        ...m.finished.map((i) => ({ label: nameOf(i.appid), value: `clear:${i.appid}`, key: `clear:${i.appid}`, art: artFor(i.appid), cls: 'row--download row--finished', verb: 'Clear', sub: 'Done  ·  select to clear' })),
+        ...m.finished.map((i) => ({ label: nameOf(i.appid), value: `clear:${i.appid}`, key: `clear:${i.appid}`, ...rowArt(i.appid), cls: `${rowArt(i.appid).cls} row--finished`, verb: 'Clear', sub: 'Done  ·  select to clear' })),
         { heading: ' ' },
         { label: 'Open Steam’s downloads page', value: 'steam', key: 'steam', iconName: 'cloud' },
       ];

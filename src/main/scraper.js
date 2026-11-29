@@ -138,4 +138,29 @@ async function scrapeMany(key, games, artDir, { onResult, onProgress } = {}) {
   return { ok: true, found, tried };
 }
 
-module.exports = { scrapeGame, scrapeMany, testKey, searchTerm, candidates, saveChoice };
+/**
+ * A game's icon from SteamGridDB (by Steam app id, else by name): the biggest square still
+ * image, saved beside the other artwork. Resolves the local path, or null when there's none.
+ */
+async function scrapeIcon(key, game, artDir) {
+  let list = [];
+  if (game.source === 'steam' && game.appid) list = await call(key, `/icons/steam/${game.appid}?types=static`);
+  if (!list.length) {
+    const term = searchTerm(game.name || '');
+    const hits = term ? await call(key, `/search/autocomplete/${encodeURIComponent(term)}`) : [];
+    if (hits.length) list = await call(key, `/icons/game/${hits[0].id}?types=static`);
+  }
+  const pick = list.filter((x) => x.url && !x.nsfw && /\.png$/i.test(x.url) && (x.width || 0) >= 64)
+    .sort((a, b) => (b.score || 0) - (a.score || 0) || (b.width || 0) - (a.width || 0))[0];
+  if (!pick) return null;
+  const stem = crypto.createHash('sha1').update(game.id).digest('hex').slice(0, 16);
+  return save(pick.url, artDir, `${stem}-icon`);
+}
+
+/** A game's icon from a link its source gave (a port's, say), saved locally once. */
+async function saveIcon(url, game, artDir) {
+  const stem = crypto.createHash('sha1').update(game.id).digest('hex').slice(0, 16);
+  return save(url, artDir, `${stem}-icon`);
+}
+
+module.exports = { scrapeGame, scrapeMany, scrapeIcon, saveIcon, testKey, searchTerm, candidates, saveChoice };

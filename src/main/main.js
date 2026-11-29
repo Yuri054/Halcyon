@@ -29,6 +29,8 @@ const windowed = process.argv.includes('--windowed');
 
 // Tests run against a throwaway config folder so they never touch the real one.
 if (process.env.HALCYON_CONFIG_DIR) app.setPath('userData', process.env.HALCYON_CONFIG_DIR);
+// Game icons taken out of Steam's desktop icons are kept here.
+require('./steam/icons').setIconDir(path.join(app.getPath('userData'), 'icons'));
 
 // Interface sounds must play for controller input too, which Chromium does not count as a user gesture.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -64,12 +66,14 @@ if (!app.requestSingleInstanceLock()) {
   const notice = (message, opts = {}) => send('app:notice', { message, ...opts });
   let rescanning = false;
   let autoArt = null;   // set up with the IPC: fetch covers for newly found ports and added games
+  let autoIcons = null; // likewise: icons for games without a sharp one of their own
   const rescan = async () => {
     rescanning = true;
     try { await library.scan(); } finally { rescanning = false; }
     pushLibrary();
     checkControllers();
     if (autoArt) autoArt();
+    if (autoIcons) autoIcons();
   };
 
   // ---- Steam downloads: follow the manifests while Steam works on them
@@ -658,6 +662,44 @@ if (!app.requestSingleInstanceLock()) {
         diary.log('auto art for', want.map((g) => g.name).join(', '));
       } catch (err) { diary.log('auto art failed:', err.message); } finally { scraping = false; }
     };
+    // Icons: installed games without a sharp one of their own (anything but a Steam game with its
+    // desktop icon) get one from SteamGridDB, once each, a few seconds apart, in the background.
+    let iconing = false;
+    autoIcons = async () => {
+      const key = cfg().secrets.sgdbKey;
+      if (iconing) return;
+      const tried = cfg().iconTried || (cfg().iconTried = []);
+      const snap = library.snapshot();
+      // Games with no icon at all first (ports, emulated, hand-added), then Steam's small-icon ones.
+      const want = snap.games.filter((g) => g.installed && !g.hidden && !tried.includes(g.id)
+        && !(g.source === 'steam' && /\.png$/i.test(g.art.icon?.[0] || '')) && !(cfg().scraped[g.id] || {}).icon)
+        .sort((a, b) => (a.source === 'steam') - (b.source === 'steam'));
+      if (!want.length) return;
+      iconing = true;
+      let found = 0;
+      try {
+        for (const g of want) {
+          tried.push(g.id);
+          const o = cfg().games[g.id] || {};
+          try {
+            const game = { id: g.id, source: g.source, appid: g.source === 'steam' ? g.id.slice(6) : null, name: o.name || g.gameTitle || g.name };
+            const artDir = path.join(app.getPath('userData'), 'art');
+            // An icon link from the game's source (a port's own icon) is fetched and kept here.
+            const link = g.source !== 'steam' && /^https:\/\//.test(g.art.icon?.[0] || '') ? g.art.icon[0] : null;
+            if (!link && !key) continue;
+            const file = link ? await scraper.saveIcon(link, game, artDir).catch(() => null) || (key ? await scraper.scrapeIcon(key, game, artDir) : null)
+              : await scraper.scrapeIcon(key, game, artDir);
+            if (file) { library.setScraped(g.id, { icon: file }); found++; }
+          } catch (err) { if (err.fatal) break; }
+          await new Promise((r) => setTimeout(r, 250));
+        }
+      } finally {
+        iconing = false;
+        store.save();
+        if (found) pushLibrary();
+        diary.log('icons from SteamGridDB:', found, 'of', want.length);
+      }
+    };
     // "Add a game": installed apps that call themselves games, not already in the library.
     handle('achievements:game', (appid, opts) => achievements.game(appid, opts || {}));
     handle('achievements:totals', () => ({ ok: true, ...achievements.totals() }));
@@ -1241,6 +1283,7 @@ if (!app.requestSingleInstanceLock()) {
     await ready;
     checkControllers();
     if (autoArt) setTimeout(() => autoArt(), 3000);
+    if (autoIcons) setTimeout(() => autoIcons(), 8000);
     // Achievement summaries fill in slowly in the background, and again once a day.
     if (!process.env.HALCYON_DRY_RUN) {
       setTimeout(() => achievements.sync().catch(() => {}), 20000);

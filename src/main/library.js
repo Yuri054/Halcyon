@@ -102,7 +102,7 @@ class Library {
         : first && !which(first) && !exists(expandHome(first)) ? `Command not found: ${first}` : null;
       return {
         id: c.id, source: 'custom', platform: 'Custom', name: c.name || 'Untitled',
-        art: { cover: c.cover ? [mediaUrl(c.cover)] : [], hero: c.background ? [mediaUrl(c.background)] : [], logo: [], header: [] },
+        art: { cover: c.cover ? [mediaUrl(c.cover)] : [], hero: c.background ? [mediaUrl(c.background)] : [], logo: [], header: [], icon: [] },
         sizeBytes: 0, lastPlayed: 0, playtimeMin: 0, status, detail: c.command,
         launch: { type: 'custom', command: c.command, cwd: c.cwd },
         custom: { name: c.name, command: c.command, cwd: c.cwd || '', cover: c.cover || '', background: c.background || '' },
@@ -123,7 +123,7 @@ class Library {
     const portOf = new Map((this.raw.ports || []).filter((p) => p.installed && p.gameTitle).map((p) => [norm(p.gameTitle), p.id]));
     const games = all.map((g) => {
       const o = cfg.games[g.id] || {};
-      const art = { cover: [...g.art.cover], hero: [...g.art.hero], logo: [...g.art.logo] };
+      const art = { cover: [...g.art.cover], hero: [...g.art.hero], logo: [...g.art.logo], icon: [...(g.art.icon || [])] };
       // (missing art for uninstalled games is fine: they fall back to Steam's CDN)
     // Priority: art the user picked, then scraped art, then whatever the source provides.
       const sc = cfg.scraped[g.id] || {};
@@ -131,6 +131,11 @@ class Library {
       if (sc.background) art.hero.unshift(mediaUrl(sc.background));
       if (o.cover) art.cover.unshift(mediaUrl(o.cover));
       if (o.background) art.hero.unshift(mediaUrl(o.background));
+      // An icon from SteamGridDB is better than Steam's 32 px one, not than its own 256 px icon.
+      // (Steam's own big icons are PNGs taken from its desktop icons; its small ones are JPEGs.)
+      if (sc.icon) art.icon.splice(/\.png$/i.test(art.icon[0] || '') && g.source === 'steam' ? 1 : 0, 0, mediaUrl(sc.icon));
+      // A link the browser can't load directly (a port's GitHub icon) is replaced by its saved copy.
+      art.icon = art.icon.filter((u, n) => !(n > 0 && sc.icon && /^https:\/\/(?!shared\.steamstatic)/.test(u)));
       // Emulated and hand-added games are assumed playable on a pad unless marked otherwise.
       const known = g.source === 'steam' ? ((cfg.steamMeta[g.id.slice(6)] || {}).controller || 'unknown') : 'full';
       const controller = o.controller === 'yes' ? 'full' : o.controller === 'no' ? 'none' : known;
@@ -222,7 +227,7 @@ class Library {
 
   setScraped(id, art) {
     const cur = this.config.scraped[id] || {};
-    this.config.scraped[id] = { cover: art.cover || cur.cover || '', background: art.background || cur.background || '' };
+    this.config.scraped[id] = { cover: art.cover || cur.cover || '', background: art.background || cur.background || '', icon: art.icon || cur.icon || '' };
     this.store.save();
   }
 

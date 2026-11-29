@@ -1364,3 +1364,5 @@ body[data-theme='x360'] .view .tile, body[data-theme='x360'] .view .chip { trans
 body[data-theme='x360']:has(.layer--community:not(.is-closing)) #hints { left: calc(50% - min(41rem, 50vw - 4rem)); }
 /* Over a dark screen, like the Guide it opens from. */
 [data-theme='x360'] .layer--community .layer__scrim { background: rgba(8, 8, 8, 0.8); backdrop-filter: blur(0.6rem); }
+[data-theme='x360'] .layer--downloads:not(.layer--guide) .panel__list .row.row--icon:not(.row--card) .row__thumb { width: 4.2rem; }
+[data-theme='x360'] .layer--guide .row--icon .row__thumb { order: 0; width: 2.6rem; }

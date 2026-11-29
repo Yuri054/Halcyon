@@ -723,3 +723,7 @@ body.hide-gamerscore .profile__score { display: none; }
   grid-template-areas: 'a1 b1 hero' 'a2 b2 hero';
 }
 [data-theme] .media__landing > .tile { width: auto; height: auto; min-width: 0; max-width: none; }
+
+/* Rows with a game's icon: a small square, the whole icon showing. */
+.row--icon .row__thumb { width: 3.2rem; aspect-ratio: 1; background: transparent; }
+.row--icon .row__thumb-img { object-fit: contain; }

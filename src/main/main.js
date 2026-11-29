@@ -895,6 +895,20 @@ if (!app.requestSingleInstanceLock()) {
     handle('store:featured', storeCall(() => steamStore.featured()));
     handle('store:search', storeCall((term) => steamStore.search(term)));
     handle('store:details', storeCall((appid) => steamStore.details(String(appid))));
+    // Steam review summaries, kept for three days so browsing doesn't ask Steam over and over.
+    // Takes a list of appids; answers appid -> { percent, label, total } for those Steam knows.
+    handle('store:reviews', storeCall(async (appids) => {
+      const box = cfg().reviews || (cfg().reviews = {});
+      const fresh = (id) => box[id] && Date.now() - box[id].at < 3 * 24 * 3600 * 1000;
+      const want = [...new Set((Array.isArray(appids) ? appids : [appids]).map(String))];
+      const missing = want.filter((id) => !fresh(id));
+      if (missing.length) {
+        const got = await steamStore.reviews(missing);
+        for (const [id, data] of Object.entries(got)) box[id] = { at: Date.now(), data };
+        store.save();
+      }
+      return Object.fromEntries(want.filter((id) => box[id]).map((id) => [id, box[id].data]));
+    }));
     handle('steam:addRoot', async (dir) => {
       const root = expandHome(dir);
       if (!isDir(path.join(root, 'steamapps'))) return { ok: false, error: 'That folder has no "steamapps" directory, so it is not a Steam library.' };

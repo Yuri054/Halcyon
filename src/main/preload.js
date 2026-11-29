@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('halcyon', {
     featured: call('store:featured'),
     search: call('store:search'),
     details: call('store:details'),
+    reviews: call('store:reviews'),
   },
   dashboard: { show: call('dashboard:show') },
   jellyfin: {

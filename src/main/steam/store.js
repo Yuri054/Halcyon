@@ -134,4 +134,28 @@ function details(appid) {
   });
 }
 
-module.exports = { controllerSupport, controllerSupportFor, featured, search, details };
+/**
+ * What Steam's players think of some games: appid -> { percent, label, total } (e.g. 97,
+ * 'Overwhelmingly Positive', 1252302), from Steam's store browse service, many games per request.
+ */
+async function reviews(appids) {
+  const ids = [...new Set(appids.map(String))].filter((x) => /^\d+$/.test(x)).slice(0, 50);
+  if (!ids.length) return {};
+  const input = { ids: ids.map((id) => ({ appid: Number(id) })), context: { language: 'english', country_code: 'US' }, data_request: { include_reviews: true } };
+  let res;
+  try {
+    res = await fetch(`https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=${encodeURIComponent(JSON.stringify(input))}`, { signal: AbortSignal.timeout(15000) });
+  } catch (err) { throw new Error(`Could not reach Steam (${err.name === 'TimeoutError' ? 'timed out' : err.message}).`); }
+  if (!res.ok) throw new Error(`Steam answered with an error (HTTP ${res.status}).`);
+  const data = await res.json();
+  const out = {};
+  for (const it of (data.response && data.response.store_items) || []) {
+    const r = it.reviews && (it.reviews.summary_filtered || it.reviews.summary_language_specific);
+    out[String(it.appid || it.id)] = r && r.review_count
+      ? { percent: Number(r.percent_positive), label: r.review_score_label || '', total: Number(r.review_count) }
+      : { percent: null, label: 'No reviews yet', total: 0 };
+  }
+  return out;
+}
+
+module.exports = { controllerSupport, controllerSupportFor, featured, search, details, reviews };

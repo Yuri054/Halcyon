@@ -756,3 +756,12 @@ body.hide-gamerscore .profile__score { display: none; }
 /* A picture in a notification's orb (a friend's avatar): fills it, over the icon. */
 .toast__orb--pic { position: relative; overflow: hidden; }
 .toast__pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Classic, Browse Games: the Steam rating under a game's name ("92%  Very Positive"). */
+.nxe__rating { display: block; min-width: 0; line-height: 1.3; color: #6f6f6f; }
+.nxe__rating b { margin-right: 0.45rem; }
+.nxe__rating b { font-weight: 600; }
+.nxe__rating.is-good b { color: #4f9a1c; }
+.nxe__rating.is-mixed b { color: #b5891a; }
+.nxe__rating.is-bad b { color: #b33a2c; }
+.nxe__ach .nxe__rating b { display: inline; width: auto; height: auto; margin: 0; border-radius: 0; background: none; font-size: inherit; }

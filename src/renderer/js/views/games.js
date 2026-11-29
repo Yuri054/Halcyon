@@ -66,10 +66,37 @@ export function createGames() {
   /** "0/20 🏆  0/400 G" for the selected card, when the game has achievements. */
   function classicAch(t, g) {
     const box = t.querySelector('.nxe__ach');
+    // Not installed (Browse Games): what Steam's players think of it instead.
+    if (!g.installed && g.source === 'steam') { classicRating(box, g.id.slice(6)); return; }
     const sums = g.source === 'steam' ? (state.lib.achievements || {})[g.id.slice(6)] : null;
     if (!sums || !sums.total) { box.replaceChildren(g.installed ? '' : h('span', null, icon('download'), 'Not installed')); return; }
     const pts = Math.round((sums.unlocked / sums.total) * 1000);
     box.replaceChildren(h('span', null, `${sums.unlocked}/${sums.total}`, icon('trophy')), h('span', null, `${pts}/1000`, h('b', null, 'G')));
+  }
+  // Steam ratings for games not installed, fetched a screenful at a time and remembered.
+  const ratings = new Map();   // appid -> { percent, label, total } | null
+  let askRatings = null;
+  const wantRatings = new Set();
+  function showRating(box, r) {
+    if (!r || r.percent == null) { box.replaceChildren(h('span', { class: 'nxe__rating is-none' }, r ? r.label : '')); return; }
+    const tone = r.percent >= 70 ? 'good' : r.percent >= 40 ? 'mixed' : 'bad';
+    box.replaceChildren(h('span', { class: `nxe__rating is-${tone}` }, h('b', null, `${r.percent}%`), r.label));
+    box.title = `${r.total.toLocaleString()} Steam reviews`;
+  }
+  function classicRating(box, appid) {
+    box.dataset.rating = appid;
+    if (ratings.has(appid)) { showRating(box, ratings.get(appid)); return; }
+    box.replaceChildren();
+    wantRatings.add(appid);
+    if (askRatings) return;
+    askRatings = setTimeout(async () => {
+      const ids = [...wantRatings];
+      wantRatings.clear();
+      askRatings = null;
+      const res = await api.store.reviews(ids).catch(() => null);
+      for (const id of ids) ratings.set(id, res?.ok ? res.data[id] || null : null);
+      for (const b of grid.querySelectorAll('.nxe__ach[data-rating]')) if (ratings.has(b.dataset.rating)) showRating(b, ratings.get(b.dataset.rating));
+    }, 60);
   }
   function classicRender(keepKey) {
     cTiles.clear();

@@ -81,7 +81,7 @@ export const padSupport = (g) => (g.source === 'emulator' ? 'full' : g.controlle
 // source; one level of controller support), so picking another in the same group swaps it.
 const FILTER_GROUP = (f) => (f === 'installed' || f === 'uninstalled' ? 'status'
   : f.startsWith('pad:') ? 'pad'
-    : ['steam', 'ports', 'emulated', 'custom'].includes(f) || f.startsWith('sys:') ? 'source' : f);
+    : ['steam', 'ports', 'emulated', 'custom', 'heroic', 'lutris', 'itch'].includes(f) || f.startsWith('sys:') ? 'source' : f);
 export const filterParts = (filter) => (!filter || filter === 'all' ? [] : String(filter).split('+').filter(Boolean));
 /** The filter with f turned on or off (others in its group make way). */
 export function toggleFilter(filter, f) {
@@ -110,6 +110,7 @@ export function filterGames(filter, list = visibleGames()) {
   if (filter === 'emulated') return list.filter((g) => g.source === 'emulator');
   if (filter === 'custom') return list.filter((g) => g.source === 'custom');
   if (filter === 'ports') return list.filter((g) => g.source === 'port');
+  if (filter === 'heroic' || filter === 'lutris' || filter === 'itch') return list.filter((g) => g.source === filter);
   if (filter === 'hidden') return state.lib.games.filter((g) => g.hidden);
   if (filter === 'nopad') return noPadGames();
   if (filter.startsWith('pad:')) return list.filter((g) => padSupport(g) === filter.slice(4));
@@ -121,7 +122,7 @@ export function filterGames(filter, list = visibleGames()) {
 export function filterLabel(filter) {
   const parts = filterParts(filter);
   if (parts.length > 1) return parts.map((p) => filterLabel(p)).join(' + ');
-  const fixed = { all: 'All games', favorites: 'Favorites', recent: 'Recently played', steam: 'Steam', emulated: 'Emulated', custom: 'Added by hand', ports: 'PC ports', hidden: 'Hidden', nopad: 'No controller', installed: 'Installed', uninstalled: 'Not installed', downloads: 'Downloading',
+  const fixed = { all: 'All games', favorites: 'Favorites', recent: 'Recently played', steam: 'Steam', emulated: 'Emulated', custom: 'Added by hand', ports: 'PC ports', hidden: 'Hidden', nopad: 'No controller', installed: 'Installed', uninstalled: 'Not installed', downloads: 'Downloading', heroic: 'Heroic (Epic, GOG, Amazon)', lutris: 'Lutris', itch: 'itch.io',
     'pad:full': 'Full controller support', 'pad:partial': 'Partial controller support', 'pad:none': 'No controller support', 'pad:unknown': 'Controller support not known' };
   if (fixed[filter]) return fixed[filter];
   if (filter.startsWith('sys:')) return state.lib.systems.find((s) => s.id === filter.slice(4))?.short || 'Platform';

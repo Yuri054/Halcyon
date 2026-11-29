@@ -255,6 +255,9 @@ export function createGames() {
     const from = [
       has((g) => g.source === 'steam') && 'steam',
       has((g) => g.source === 'port') && 'ports',
+      has((g) => g.source === 'heroic') && 'heroic',
+      has((g) => g.source === 'lutris') && 'lutris',
+      has((g) => g.source === 'itch') && 'itch',
       has((g) => g.source === 'emulator') && 'emulated',
       ...state.lib.systems.filter((x) => has((g) => g.system === x.id)).map((x) => `sys:${x.id}`),
       has((g) => g.source === 'custom') && 'custom',

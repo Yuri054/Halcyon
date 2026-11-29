@@ -8,12 +8,13 @@ const steamStore = require('./steam/store');
 const steamApi = require('./steam/webapi');
 const emulators = require('./emulators/emulators');
 const ports = require('./ports');
+const stores = require('./stores');
 const { mediaUrl, expandHome, exists, splitArgs, which } = require('./util');
 
 class Library {
   constructor(store) {
     this.store = store;
-    this.raw = { steam: { installs: [], games: [] }, emu: { games: [], systems: [], emulators: [], romRoots: [] }, ports: [] };
+    this.raw = { steam: { installs: [], games: [] }, emu: { games: [], systems: [], emulators: [], romRoots: [] }, ports: [], stores: { games: [], found: [] } };
     this.index = new Map();
     this.ignoredManifests = new Set(); // tools and runtimes that never become library entries
   }
@@ -42,6 +43,13 @@ class Library {
     } catch (err) {
       console.error('[library] PC port scan failed:', err);
       this.raw.ports = [];
+    }
+    // Games from Heroic (Epic, GOG, Amazon), Lutris and itch.io.
+    try {
+      this.raw.stores = stores.scan();
+    } catch (err) {
+      console.error('[library] other stores scan failed:', err);
+      this.raw.stores = { games: [], found: [] };
     }
     return this.snapshot();
   }
@@ -124,7 +132,7 @@ class Library {
   snapshot() {
     const cfg = this.config;
     const validCollections = new Set(cfg.collections.map((c) => c.id));
-    const all = [...this.raw.steam.games, ...this.raw.emu.games, ...(this.raw.ports || []), ...this.customGames(), ...this.appEntries()];
+    const all = [...this.raw.steam.games, ...this.raw.emu.games, ...(this.raw.ports || []), ...((this.raw.stores && this.raw.stores.games) || []), ...this.customGames(), ...this.appEntries()];
     this.index = new Map(all.map((g) => [g.id, g]));
 
     // A PC port of a game also present as a ROM (Dusklight and a Twilight Princess disc image):

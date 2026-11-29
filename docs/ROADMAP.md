@@ -10,7 +10,7 @@ fully functional Linux gaming front-end. Ticked items are done.
       button-test screen.)*
 - [x] **An "apps" tab**, like the 2011 dashboard — YouTube, Jellyfin, a browser, Discord,
       Spotify, Moonlight… launched like games. Brings back the 360's seventh tab.
-- [ ] **Other stores** — games from Heroic (Epic / GOG), Lutris and itch.io in the library
+- [x] **Other stores** — games from Heroic (Epic / GOG), Lutris and itch.io in the library
       beside Steam and the emulators.
 - [ ] **Per-game Linux settings** in the game card — Proton version, launch options,
       MangoHud, Gamescope, frame cap, GameMode.

@@ -649,7 +649,8 @@ if (!app.requestSingleInstanceLock()) {
       const key = cfg().secrets.sgdbKey;
       if (!key || scraping) return;
       const tried = cfg().artTried || (cfg().artTried = []);
-      const want = library.missingArt().filter((g) => (g.source === 'port' || g.source === 'custom') && g.installed !== false && !tried.includes(g.id));
+      // (Heroic and itch.io give web links for art that the page can't load, so they're fetched here too.)
+      const want = library.missingArt().filter((g) => ['port', 'custom', 'heroic', 'lutris', 'itch'].includes(g.source) && g.installed !== false && !tried.includes(g.id));
       if (!want.length) return;
       tried.push(...want.map((g) => g.id));
       store.save();

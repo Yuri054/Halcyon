@@ -8,6 +8,7 @@ const emulators = require('./emulators/emulators');
 const system = require('./system');
 const steamClient = require('./steam/client');
 const diary = require('./log');
+const stores = require('./stores');
 const { expandHome, isDir, HOME } = require('./util');
 
 const EARLY_EXIT_MS = 4000;
@@ -166,6 +167,10 @@ class Launcher {
       if (!launch.exe) return { ok: false, error: 'This game isn’t installed yet. Install it in Quiver Launcher.' };
       argv = [launch.exe];
       opts = { cwd: isDir(launch.cwd) ? launch.cwd : HOME };
+    } else if (launch.type === 'heroic' || launch.type === 'lutris' || launch.type === 'itch') {
+      // Started through its own launcher (which keeps its Wine prefix, saves and cloud sync).
+      argv = stores.command(launch);
+      if (!argv) return { ok: false, error: 'Couldn’t work out how to start this game.' };
     } else if (launch.type === 'custom') {
       if (!launch.command) return { ok: false, error: 'This game has no launch command. Edit it to add one.' };
       const cwd = launch.cwd ? expandHome(launch.cwd) : HOME;

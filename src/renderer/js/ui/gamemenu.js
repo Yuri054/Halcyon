@@ -70,8 +70,10 @@ export async function gameMenu(id, { extra = [] } = {}) {
         { heading: 'Customize' },
         { label: 'Set cover art', value: 'cover', iconName: 'image' },
         { label: 'Set background', value: 'background', iconName: 'screen' },
+        { label: 'Set icon', value: 'icon', iconName: 'image', sub: g.art.icon?.length ? null : 'A small square picture for lists' },
         (g.art.hero.length > 0 || g.art.cover.length > 0) && { label: 'Adjust background', value: 'crop', iconName: 'image', verb: 'Adjust', hint: g.bgCrop ? 'Custom' : '', sub: 'Move and zoom it to fit the home screen’s tiles' },
-        { label: 'Choose artwork', value: 'pickArt', iconName: 'image', verb: 'Browse', sub: state.lib.scraper.hasKey ? 'Pick a cover and background from SteamGridDB' : 'Needs a SteamGridDB key, under Settings' },
+        { label: 'Choose artwork', value: 'pickArt', iconName: 'image', verb: 'Browse', sub: state.lib.scraper.hasKey ? 'Pick a cover, background or icon from SteamGridDB' : 'Needs a SteamGridDB key, under Settings' },
+        state.lib.scraper.hasKey && { label: 'Choose an icon', value: 'pickIcon', iconName: 'image', verb: 'Browse', sub: 'From SteamGridDB' },
         { label: 'Find artwork automatically', value: 'scrape', iconName: 'download', sub: state.lib.scraper.hasKey ? 'SteamGridDB’s top pick' : 'Needs a SteamGridDB key, under Settings' },
         g.hasCustomArt && { label: 'Reset artwork', value: 'resetArt', iconName: 'refresh' },
         g.source === 'custom'
@@ -114,8 +116,8 @@ export async function gameMenu(id, { extra = [] } = {}) {
       if (!g.hidden) break;
     }
     if (choice === 'collections') await collectionsPicker(id, panel);
-    if (choice === 'cover' || choice === 'background') {
-      const file = await browse({ mode: 'image', title: choice === 'cover' ? 'Choose cover art' : 'Choose a background', start: '~/Pictures' });
+    if (choice === 'cover' || choice === 'background' || choice === 'icon') {
+      const file = await browse({ mode: 'image', title: choice === 'cover' ? 'Choose cover art' : choice === 'icon' ? 'Choose an icon' : 'Choose a background', start: '~/Pictures' });
       if (file) await api.game.patch(id, { [choice]: file });
     }
     if (choice === 'crop') await cropBackground(id);
@@ -123,6 +125,7 @@ export async function gameMenu(id, { extra = [] } = {}) {
       if (!state.lib.scraper.hasKey) toast('Add your SteamGridDB API key under Settings › artwork first.', { type: 'error', title: 'No API key' });
       else await chooseArtwork(id, 'cover');
     }
+    if (choice === 'pickIcon') await chooseArtwork(id, 'icon');
     if (choice === 'scrape') {
       if (!state.lib.scraper.hasKey) toast('Add your SteamGridDB API key under Settings › artwork first.', { type: 'error', title: 'No API key' });
       else {
@@ -139,7 +142,7 @@ export async function gameMenu(id, { extra = [] } = {}) {
         break;
       }
     }
-    if (choice === 'resetArt') await api.game.patch(id, { cover: null, background: null, bgCrop: null });
+    if (choice === 'resetArt') await api.game.patch(id, { cover: null, background: null, icon: null, bgCrop: null });
     if (choice === 'rename') {
       const name = await keyboard({ title: 'Rename game', value: g.name, placeholder: g.originalName });
       if (name != null) await api.game.patch(id, { name: name.trim() === g.originalName ? null : name.trim() });

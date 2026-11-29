@@ -70,7 +70,7 @@ async function scrapeGame(key, game, artDir) {
 }
 
 /**
- * The artwork to choose from for one game: kind 'cover' (600x900 grids) or 'background' (heroes).
+ * The artwork to choose from for one game: kind 'cover' (600x900 grids), 'background' (heroes) or 'icon'.
  * Finds the game on SteamGridDB (by Steam app id, or by name), unless sgdbId says which.
  * Resolves { matches: [{ id, name, year }], gameId, images: [{ id, url, thumb, width, height, style, score, author }] }.
  */
@@ -78,7 +78,7 @@ async function candidates(key, game, kind = 'cover', sgdbId = null) {
   const term = searchTerm(game.name || '');
   const matches = term ? (await call(key, `/search/autocomplete/${encodeURIComponent(term)}`)).slice(0, 12)
     .map((m) => ({ id: m.id, name: m.name, year: m.release_date ? new Date(m.release_date * 1000).getFullYear() : null })) : [];
-  const route = kind === 'cover' ? 'grids' : 'heroes';
+  const route = kind === 'cover' ? 'grids' : kind === 'icon' ? 'icons' : 'heroes';
   const query = kind === 'cover' ? '?dimensions=600x900&types=static' : '?types=static';
   let gameId = sgdbId;
   let list = [];
@@ -103,7 +103,7 @@ async function saveChoice(url, game, kind, artDir) {
   if (!/^https:\/\/([a-z0-9-]+\.)*steamgriddb\.com\//.test(url)) throw new ScrapeError('Not a SteamGridDB image.');
   const stem = crypto.createHash('sha1').update(game.id).digest('hex').slice(0, 16);
   // A new name each time, so the picture changes on screen straight away.
-  return save(url, artDir, `${stem}-${kind === 'cover' ? 'cover' : 'hero'}-${Date.now().toString(36)}`);
+  return save(url, artDir, `${stem}-${kind === 'cover' ? 'cover' : kind === 'icon' ? 'icon' : 'hero'}-${Date.now().toString(36)}`);
 }
 
 /** Check a key without changing anything. */

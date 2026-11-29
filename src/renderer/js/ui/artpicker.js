@@ -1,6 +1,6 @@
-// Choosing artwork from SteamGridDB: a grid of what it has for the game (covers or
-// backgrounds), the current picture first. A picks one; LT / RT switch between covers and
-// backgrounds; Y picks a different SteamGridDB game when the match is wrong; B closes.
+// Choosing artwork from SteamGridDB: a grid of what it has for the game (covers, backgrounds
+// or icons), the current picture first. A picks one; LT / RT switch between covers,
+// backgrounds and icons; Y picks a different SteamGridDB game when the match is wrong; B closes.
 import { h, icon } from '../core/dom.js';
 import * as focus from '../core/focus.js';
 import { sfx } from '../core/sfx.js';
@@ -9,7 +9,8 @@ import { app } from '../core/bus.js';
 import { menu } from './dialog.js';
 import { toast } from './toast.js';
 
-const KINDS = { cover: 'Covers', background: 'Backgrounds' };
+const KINDS = { cover: 'Covers', background: 'Backgrounds', icon: 'Icons' };
+const ORDER = Object.keys(KINDS);
 
 /** Resolves true if a picture was chosen. */
 export function chooseArtwork(gameId, startKind = 'cover') {
@@ -39,6 +40,7 @@ export function chooseArtwork(gameId, startKind = 'cover') {
       sub.textContent = 'Asking SteamGridDB…';
       paintTabs();
       grid.classList.toggle('is-wide', kind === 'background');
+      grid.classList.toggle('is-square', kind === 'icon');
       grid.replaceChildren(h('div', { class: 'artpick__empty' }, 'Loading…'));
       const r = await api.scraper.candidates(gameId, kind, sgdbId);
       if (mine !== loading || closed) return;
@@ -97,11 +99,11 @@ export function chooseArtwork(gameId, startKind = 'cover') {
       current: null,
       onBack: () => { sfx.back(); close(); },
       onAction(action, _t, repeat) {
-        if ((action === 'lt' || action === 'rt') && !repeat) { kind = kind === 'cover' ? 'background' : 'cover'; sfx.move(); load(); return true; }
+        if ((action === 'lt' || action === 'rt') && !repeat) { kind = ORDER[(ORDER.indexOf(kind) + (action === 'rt' ? 1 : ORDER.length - 1)) % ORDER.length]; sfx.move(); load(); return true; }
         if (action === 'y' && !repeat) { otherGame(); return true; }
         return false;
       },
-      hints: () => [{ a: 'accept', label: 'Use this' }, { a: 'lt', b: 'rt', label: 'Covers / backgrounds' }, { a: 'y', label: 'Wrong game?' }, { a: 'back', label: 'Back' }],
+      hints: () => [{ a: 'accept', label: 'Use this' }, { a: 'lt', b: 'rt', label: 'Covers / backgrounds / icons' }, { a: 'y', label: 'Wrong game?' }, { a: 'back', label: 'Back' }],
     });
     sfx.open();
     load();

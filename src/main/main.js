@@ -743,6 +743,14 @@ if (!app.requestSingleInstanceLock()) {
       try {
         const artDir = path.join(app.getPath('userData'), 'art');
         const file = await scraper.saveChoice(url, { id }, kind, artDir);
+        if (kind === 'icon') {
+          // A picked icon wins over every other source (Steam's own included): kept as the game's.
+          const old = (cfg().games[id] || {}).icon;
+          library.patchGame(id, { icon: file });
+          if (old && old !== file && old.startsWith(artDir)) require('fs').promises.rm(old, { force: true }).catch(() => {});
+          pushLibrary();
+          return { ok: true, file };
+        }
         const field = kind === 'cover' ? 'cover' : 'background';
         const old = (cfg().scraped[id] || {})[field];
         library.setScraped(id, { [field]: file });

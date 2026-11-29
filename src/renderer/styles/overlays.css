@@ -460,6 +460,9 @@ body.player-quiet #hints { opacity: 0; }
 .artpick__grid.is-wide { grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr)); }
 .artpick__tile { position: relative; aspect-ratio: 2 / 3; background: rgba(255, 255, 255, 0.06); overflow: hidden; border-radius: 0.3rem; cursor: pointer; transition: transform 0.15s var(--ease), box-shadow 0.15s ease; }
 .artpick__grid.is-wide .artpick__tile { aspect-ratio: 96 / 31; }
+.artpick__grid.is-square { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.artpick__grid.is-square .artpick__tile { aspect-ratio: 1; }
+.artpick__grid.is-square .artpick__tile img { object-fit: contain; padding: 0.8rem; }
 .artpick__tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .artpick__tile.is-focused { transform: scale(1.06); z-index: 2; box-shadow: 0 0 0 0.25rem var(--accent), 0 1rem 2rem rgba(0, 0, 0, 0.6); }
 .artpick__meta { position: absolute; left: 0; right: 0; bottom: 0; padding: 0.35rem 0.6rem; font-size: 0.8rem; color: #fff; background: rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.15s ease; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -479,6 +482,7 @@ body.player-quiet #hints { opacity: 0; }
 .artpick__tile::before, .artpick__grid.is-wide .artpick__tile::before { display: none; }
 .artpick__tile { flex: none; width: 12.6rem; height: 18.9rem; }
 .artpick__grid.is-wide .artpick__tile { width: 27rem; height: 8.72rem; }
+.artpick__grid.is-square .artpick__tile { width: 12.6rem; height: 12.6rem; }
 
 /* ------------------------------------------------------------ games: view modes */
 /* Shelf: one row of big covers; the selected game's details underneath. */

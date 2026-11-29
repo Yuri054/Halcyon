@@ -136,6 +136,8 @@ class Library {
       if (sc.icon) art.icon.splice(/\.png$/i.test(art.icon[0] || '') && g.source === 'steam' ? 1 : 0, 0, mediaUrl(sc.icon));
       // A link the browser can't load directly (a port's GitHub icon) is replaced by its saved copy.
       art.icon = art.icon.filter((u, n) => !(n > 0 && sc.icon && /^https:\/\/(?!shared\.steamstatic)/.test(u)));
+      // An icon the user picked comes before all of them.
+      if (o.icon) art.icon.unshift(mediaUrl(o.icon));
       // Emulated and hand-added games are assumed playable on a pad unless marked otherwise.
       const known = g.source === 'steam' ? ((cfg.steamMeta[g.id.slice(6)] || {}).controller || 'unknown') : 'full';
       const controller = o.controller === 'yes' ? 'full' : o.controller === 'no' ? 'none' : known;
@@ -147,7 +149,7 @@ class Library {
         art,
         installed: g.installed !== false,
         download: g.download || null,
-        hasCustomArt: Boolean(o.cover || o.background),
+        hasCustomArt: Boolean(o.cover || o.background || o.icon),
         bgCrop: o.bgCrop || null,   // how the background sits in wide tiles: { x, y (focus, %), z (zoom) }
         hasScrapedArt: Boolean(sc.cover || sc.background),
         controller,

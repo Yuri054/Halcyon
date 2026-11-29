@@ -11,6 +11,7 @@ import {
 import { app } from '../core/bus.js';
 import { gameTile, actionTile } from '../ui/tile.js';
 import { gameMenu } from '../ui/gamemenu.js';
+import { openGameCard } from '../ui/gamecard.js';
 import { keyboard } from '../ui/osk.js';
 import { menu, openPanel } from '../ui/dialog.js';
 import { artImg } from '../ui/art.js';
@@ -413,6 +414,8 @@ export function createGames() {
     const tile = e.target.closest('[data-game]');
     // Classic: a card further along is brought forward first.
     if (tile && view() === 'classic' && tile.dataset.idx && Number(tile.dataset.idx) !== csel) { csel = Number(tile.dataset.idx); classicLayout(); return; }
+    // Classic: A opens the game's card (Play is the first thing on it).
+    if (tile && view() === 'classic') { openGameCard(tile.dataset.game); return; }
     if (tile) app.launch(tile.dataset.game);
   });
 
@@ -496,7 +499,7 @@ export function createGames() {
     hints(target) {
       if (target?.dataset.game) {
         const g = findGame(target.dataset.game);
-        return [{ a: 'accept', label: isPlaying(g?.id) ? 'Resume' : g && !g.installed ? 'Install' : 'Play' }, { a: 'x', label: g?.favorite ? 'Unfavorite' : 'Favorite' }, { a: 'y', label: 'Options' },
+        return [{ a: 'accept', label: view() === 'classic' ? 'Open' : isPlaying(g?.id) ? 'Resume' : g && !g.installed ? 'Install' : 'Play' }, { a: 'x', label: g?.favorite ? 'Unfavorite' : 'Favorite' }, { a: 'y', label: 'Options' },
           ...(view() === 'classic' ? [{ a: 'up', b: 'down', label: 'Category' }, { a: 'lt', b: 'rt', label: 'Jump' }] : [{ a: 'lt', b: 'rt', label: 'Page' }]), { a: 'start', label: 'Search' }];
       }
       return [{ a: 'accept', label: 'Select' }, { a: 'lt', b: 'rt', label: 'Show' }, { a: 'start', label: 'Search' }];

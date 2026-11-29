@@ -14,8 +14,7 @@ fully functional Linux gaming front-end. Ticked items are done.
       beside Steam and the emulators.
 - [x] **Per-game Linux settings** in the game card — Proton version, launch options,
       MangoHud, Gamescope, frame cap, GameMode.
-- [ ] **Fix or retire the Halcyon theme** — outdated and broken; it's the default for new
-      users. Bring it up to date or make the 360 theme the default.
+
 
 ## Closer to the 360
 
@@ -42,6 +41,9 @@ fully functional Linux gaming front-end. Ticked items are done.
 - [ ] **Sleep timer / auto power-off** — "turn off after 1 hour idle".
 
 ## Later
+
+- [ ] **Fix the Halcyon theme** — outdated and broken. *(Postponed: the 360 theme is now the
+      default for new users, and Halcyon is marked as being reworked in the theme list.)*
 
 - [ ] **Windows port** — most of the app is portable; the Linux-only parts are window
       control (COSMIC/Wayland), the Guide button over games (`/dev/input`), sound output

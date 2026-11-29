@@ -49,7 +49,7 @@ async function run() {
   const lib = await api.library.get();
   state.lib = lib;
   document.body.dataset.accent = lib.settings.accent || 'emerald';
-  document.body.dataset.theme = lib.settings.theme || 'halcyon';
+  document.body.dataset.theme = lib.settings.theme || 'x360';
   setSounds(lib.settings.sounds !== false);
   if (lib.settings.soundPack) {
     const pack = await api.sounds.load(lib.settings.soundPack).catch(() => null);

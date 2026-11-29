@@ -67,7 +67,7 @@ const DEFAULTS = {
     launchScene: true,       // the Halcyon intro scene while a game starts
     dimWhenIdle: true,
     controllerOnly: false,
-    theme: 'halcyon',
+    theme: 'x360',   // the Xbox 360 theme (the Halcyon theme needs updating before it's the default again)
     showUninstalled: true,
     steamBigPicture: false,   // for the store and installs only
     steamSkipShaders: true,   // skip Steam's "Processing Vulkan shaders" step without asking

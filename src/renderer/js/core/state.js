@@ -47,11 +47,12 @@ export const SORTS = [
 ];
 
 export const THEMES = [
-  ['halcyon', 'Halcyon', 'Dark glass over your game art'],
+  // The 360 theme first: it's the default and the most complete.
+  ['x360', '360', 'After the Xbox 360 dashboard: grey backdrop, bright green tiles that grow when selected, boxed menus and a centred Guide. Always green'],
+  ['metro360', '360 Light', 'Pale and flat, after the final Xbox 360 dashboard: green focus frames, light menus. Always green'],
+  ['halcyon', 'Halcyon', 'Dark glass over your game art (being reworked: some screens look unfinished)'],
   ['classic', 'Classic', 'Bright colour wash, glossy tiles and solid blades'],
   ['midnight', 'Midnight', 'Pure black and flat, easy on OLED screens'],
-  ['metro360', '360 Light', 'Pale and flat, after the final Xbox 360 dashboard: green focus frames, light menus. Always green'],
-  ['x360', '360', 'After the Xbox 360 dashboard: grey backdrop, bright green tiles that grow when selected, boxed menus and a centred Guide. Always green'],
 ];
 
 export const ACCENTS = ['emerald', 'azure', 'violet', 'amber', 'crimson', 'ice'];

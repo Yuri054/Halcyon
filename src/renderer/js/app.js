@@ -139,7 +139,7 @@ function applySettings() {
   const s = state.lib.settings;
   applySoundPack();
   document.body.dataset.accent = s.accent || 'emerald';
-  document.body.dataset.theme = s.theme || 'halcyon';
+  document.body.dataset.theme = s.theme || 'x360';
   // The 360 theme's options are classes on <body> (x360-glow, x360-names, ...).
   for (const [key] of X360_OPTIONS) document.body.classList.toggle(`x360-${key}`, x360Option(key));
   document.body.dataset.xbg = x360Background();

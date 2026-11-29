@@ -20,7 +20,7 @@ fully functional Linux gaming front-end. Ticked items are done.
 
 - [x] **Ring of light** — the four-quadrant player indicator when a controller connects;
       DualShock / DualSense light bars set to the player's colour.
-- [ ] **Gamer card** — your profile as a card (gamerscore, recently played, recent
+- [x] **Gamer card** — your profile as a card (gamerscore, recently played, recent
       achievements); friends' cards the same, with the achievement comparison.
 - [ ] **Messages and Party in the Guide** — Steam chat messages and voice chat as the
       360's blades.

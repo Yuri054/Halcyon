@@ -156,6 +156,8 @@ function renderProfile() {
   if (!el) {
     el = h('div', { id: 'profile', class: 'profile' });
     document.querySelector('#top .status')?.prepend(el);
+    // Clicking your picture shows your gamer card.
+    el.addEventListener('click', () => import('./ui/gamercard.js').then((m) => m.openMyCard()));
   }
   if (!p) { el.hidden = true; return; }
   el.hidden = false;

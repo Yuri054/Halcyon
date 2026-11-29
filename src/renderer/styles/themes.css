@@ -1496,3 +1496,40 @@ body[data-theme='x360']:has(.layer--bt:not(.is-closing)) #hints { left: calc(50%
 .view--apps .apptile .tile__brandlogo { width: 50%; max-height: 50%; margin-bottom: 1.6rem; filter: none; }
 .view--apps .apptile .tile__label { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.6rem; color: #3a3a3a; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
 body[data-theme='x360'].x360-centerTabs .view--apps .block--apps { margin-left: max(0px, calc((100vw - 2 * var(--gutter)) * 0.06)); }
+
+/* Gamer card, 360: a centred box, the picture and name with the gamerscore, then rows of games
+   and achievements. */
+[data-theme='x360'] .layer--panel.layer--gcard .panel { top: 7.5rem; left: calc(50% - min(40rem, 50vw - 4rem)); width: min(80rem, 100vw - 8rem); max-height: calc(100vh - 13rem); }
+[data-theme='x360'] .layer--gcard .panel__title { font-size: 2.15rem; letter-spacing: 0.03em; text-transform: none; }
+[data-theme='x360'] .layer--gcard .layer__scrim { background: rgba(8, 8, 8, 0.8); backdrop-filter: blur(0.6rem); }
+[data-theme='x360'] .layer--gcard .row--card { padding: 0; background: transparent; }
+.gcard2 { width: 100%; padding: 1.6rem 1.8rem 1.4rem; background: linear-gradient(180deg, #fbfbfb, #eceeef); color: #3a3a3a; display: flex; flex-direction: column; gap: 0.9rem; }
+.gcard2__head { display: flex; gap: 1.6rem; align-items: center; }
+.gcard2__pic { flex: none; width: 8rem; height: 8rem; background: #cfd3d5; overflow: hidden; box-shadow: 0 0.3rem 1rem rgba(0, 0, 0, 0.25); display: grid; place-items: center; }
+.gcard2__pic img { width: 100%; height: 100%; object-fit: cover; }
+.gcard2__who { min-width: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.gcard2__name { font-size: 2.4rem; line-height: 1.1; color: #262626; }
+.gcard2__score { display: flex; align-items: center; gap: 0.4rem; font-size: 1.7rem; color: #3a3a3a; }
+.gcard2__score b { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #5a5a5a; color: #fff; font-size: 0.9rem; }
+.gcard2__status { font-size: 1.3rem; color: #6a6a6a; }
+.gcard2__status.is-playing { color: #4f9a1c; }
+.gcard2__facts { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; font-size: 1.15rem; color: #3a3a3a; }
+.gcard2__facts i { font-style: normal; color: #8a8a8a; margin-right: 0.4rem; }
+.gcard2__label { font-size: 1.05rem; color: #7a7a7a; letter-spacing: 0.02em; text-transform: lowercase; margin-top: 0.4rem; }
+.gcard2__games { display: grid; grid-template-columns: repeat(6, minmax(0, 9.4rem)); gap: 0.8rem; }
+.gcard2__game { min-width: 0; }
+.gcard2__cover { position: relative; aspect-ratio: 2 / 3; overflow: hidden; background: #d4d7d8; box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.2); }
+.gcard2__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.gcard2__gname { font-size: 1.02rem; margin-top: 0.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard2__gmeta { font-size: 0.9rem; color: #8a8a8a; }
+.gcard2__achs { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1.2rem; }
+.gcard2__ach { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.gcard2__achicon { flex: none; width: 3.4rem; height: 3.4rem; background: #cfd3d5; overflow: hidden; display: grid; place-items: center; }
+.gcard2__achicon img { width: 100%; height: 100%; }
+.gcard2__achtext { min-width: 0; flex: 1; font-size: 1.15rem; }
+.gcard2__achtext div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard2__achtext small { display: block; font-size: 0.92rem; color: #8a8a8a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gcard2__achpts { display: flex; align-items: center; gap: 0.25rem; font-size: 1.1rem; color: #5a5a5a; }
+.gcard2__achpts b { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #8a8a8a; color: #fff; font-size: 0.7rem; }
+.gcard2__note { font-size: 1.15rem; color: #7a7a7a; }
+body[data-theme='x360']:has(.layer--gcard:not(.is-closing)) #hints { left: calc(50% - min(40rem, 50vw - 4rem)); }

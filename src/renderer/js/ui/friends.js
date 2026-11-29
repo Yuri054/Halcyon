@@ -140,10 +140,8 @@ export async function openFriends() {
       continue;
     }
     if (pick.startsWith('friend:')) {
-      strip.hidden = true;
-      const r = await friendMenu(pick.slice(7), panel);
-      strip.hidden = false;
-      if (r === 'closed') { off(); clearInterval(clockTimer); return; }
+      // Their gamer card, over the list (its "More" has join / compare / chat).
+      await import('./gamercard.js').then((m) => m.openFriendCard(pick.slice(7)));
     }
   }
   off();

@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('halcyon', {
     run: call('scraper:run'), candidates: call('scraper:candidates'), choose: call('scraper:choose') },
   storage: { info: call('storage:info') },
   linux: { get: call('linux:get'), set: call('linux:set') },
+  card: { get: call('card:get') },
   bluetooth: {
     status: call('bt:status'), scan: call('bt:scan'), stopScan: call('bt:stopScan'), pair: call('bt:pair'),
     connect: call('bt:connect'), disconnect: call('bt:disconnect'), forget: call('bt:forget'), power: call('bt:power'),

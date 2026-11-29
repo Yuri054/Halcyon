@@ -10,6 +10,7 @@ import { actionTile } from '../ui/tile.js';
 import { toast } from '../ui/toast.js';
 import { gamerscore } from '../ui/achievements.js';
 import { openFriends, onlineFriends, friendsNow, refreshFriends, onFriends, friendMenu, friendStatus } from '../ui/friends.js';
+import { openMyCard, openFriendCard } from '../ui/gamercard.js';
 
 export function createSocial() {
   const scroller = h('div', { class: 'blocks social', 'data-scroller': 'x', 'data-focus-group': true, 'data-focus-restore': true });
@@ -21,7 +22,7 @@ export function createSocial() {
       h('div', { class: 'tile__body' },
         f.avatar ? h('img', { class: 'social__friendpic', src: f.avatar, alt: '', draggable: false }) : icon('user', 'social__friendicon'),
         h('div', { class: 'social__friendtext' }, h('div', { class: 'social__friendname' }, f.name), h('div', { class: 'social__friendstatus' }, friendStatus(f)))));
-    t.addEventListener('click', () => friendMenu(f.id));
+    t.addEventListener('click', () => openFriendCard(f.id));
     return t;
   }
 
@@ -32,6 +33,7 @@ export function createSocial() {
     const score = gamerscore();
     let i = 0;
     const left = h('div', { class: 'social__tiles' },
+      actionTile({ key: 'so:card', label: 'My Gamer Card', iconName: 'user', tone: 'accent', index: i++, onSelect: () => (signedIn ? openMyCard() : toast('Add your Steam Web API key under Settings › Steam to see gamer cards.', { title: 'Gamer card', iconName: 'user', ms: 6000 })) }),
       actionTile({ key: 'so:friends', label: 'Friends', iconName: 'x-people', count: signedIn ? online.length : undefined, tone: 'accent', index: i++,
         onSelect: () => (signedIn ? openFriends() : toast('Add your Steam Web API key under Settings › Steam to see your friends.', { title: 'Friends', iconName: 'user', ms: 6000 })) }),
       actionTile({ key: 'so:achievements', label: 'Achievements', iconName: 'trophy', tone: 'accent', index: i++, onSelect: () => app.achievements?.() }),

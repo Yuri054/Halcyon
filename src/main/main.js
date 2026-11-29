@@ -1051,6 +1051,17 @@ if (!app.requestSingleInstanceLock()) {
       })) };
     });
     // The monitors, for Settings › display › Monitor.
+    // Gamer cards: yours (latest achievements, level) and a friend's (level, recently played).
+    const gamercard = require('./gamercard');
+    handle('card:get', async (steamid) => {
+      const acct = achievements.account();
+      if (!acct) return { ok: false, error: 'Add your Steam Web API key under Settings › Steam to see gamer cards.' };
+      const id = String(steamid || acct.id);
+      const nameOf = (appid) => { const g = library.get(`steam:${appid}`); return g ? g.name : ((cfg().steamOwned && cfg().steamOwned.games) || []).find((x) => x.appid === appid)?.name || `App ${appid}`; };
+      const facts = await gamercard.steamFacts(acct.key, id);
+      const mine = id === acct.id;
+      return { ok: true, mine, ...facts, achievements: mine ? gamercard.recentAchievements(path.join(app.getPath('userData'), 'achievements'), nameOf) : [] };
+    });
     handle('friends:list', () => friends.snapshot());
     handle('friends:refresh', () => friends.refresh({ force: true }));
     // Comparing achievements with a friend, using the dashboard's own library and achievements.

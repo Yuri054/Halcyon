@@ -157,8 +157,9 @@ export function startFriendNotices() {
   api.on('friends:event', (ev) => {
     const f = ev?.friend;
     if (!f) return;
-    if (ev.kind === 'playing') toast(`is now playing ${f.game}`, { title: f.name, iconName: 'user', ms: 5000 });
-    else if (ev.kind === 'online') toast('is online', { title: f.name, iconName: 'user', ms: 4000 });
+    const picture = f.avatar || null;
+    if (ev.kind === 'playing') toast(`is now playing ${f.game}`, { title: f.name, iconName: 'user', picture, ms: 5000 });
+    else if (ev.kind === 'online') toast('is online', { title: f.name, iconName: 'user', picture, ms: 4000 });
   });
   refreshFriends();
 }

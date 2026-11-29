@@ -734,3 +734,7 @@ body.hide-gamerscore .profile__score { display: none; }
 /* The placeholder under a row's picture goes once the picture is there (an icon's see-through
    parts would otherwise show it). */
 .row__thumb:has(.row__thumb-img.is-loaded) .row__thumb-icon { display: none; }
+
+/* A picture in a notification's orb (a friend's avatar): fills it, over the icon. */
+.toast__orb--pic { position: relative; overflow: hidden; }
+.toast__pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

@@ -95,6 +95,16 @@ class Library {
     return changed;
   }
 
+  /** The apps on the apps tab, as library entries (source 'app') so they launch and close like games. */
+  appEntries() {
+    return (this.config.apps || []).map((a) => ({
+      id: a.id, source: 'app', platform: 'App', name: a.name,
+      art: { cover: [], hero: [], logo: [], header: [], icon: a.icon ? [mediaUrl(a.icon)] : [] },
+      sizeBytes: 0, lastPlayed: 0, playtimeMin: 0, status: null, detail: a.command, installed: true,
+      launch: { type: 'custom', command: a.command },
+    }));
+  }
+
   customGames() {
     return this.config.customGames.map((c) => {
       const first = splitArgs(c.command || '').find((t) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(t));
@@ -114,7 +124,7 @@ class Library {
   snapshot() {
     const cfg = this.config;
     const validCollections = new Set(cfg.collections.map((c) => c.id));
-    const all = [...this.raw.steam.games, ...this.raw.emu.games, ...(this.raw.ports || []), ...this.customGames()];
+    const all = [...this.raw.steam.games, ...this.raw.emu.games, ...(this.raw.ports || []), ...this.customGames(), ...this.appEntries()];
     this.index = new Map(all.map((g) => [g.id, g]));
 
     // A PC port of a game also present as a ROM (Dusklight and a Twilight Princess disc image):

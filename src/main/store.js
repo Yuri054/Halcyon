@@ -82,6 +82,7 @@ const DEFAULTS = {
   customGames: [], // { id, name, command, cwd, cover, background }
   collections: [], // { id, name }
   games: {},       // gameId -> { favorite, hidden, collections, cover, background, name, lastPlayed, playCount }
+  apps: [],        // the apps tab: [{ id: 'app:<desktop id>', name, command, icon }], in order
   steamMeta: {},   // appid -> { controller: 'full' | 'partial' | 'none' | 'unknown' }
   installed: {},   // emulator id -> { file, tag, repo } for builds Halcyon downloaded
   scraped: {},     // gameId -> { cover, background } downloaded artwork

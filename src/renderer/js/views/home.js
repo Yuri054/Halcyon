@@ -527,7 +527,7 @@ export function createHome() {
     context(target) {
       if (target?.dataset.game) return gameContext(findGame(target.dataset.game));
       if (target?.dataset.slot && !target.dataset.game) {
-        return { title: target.querySelector('.tile__label')?.firstChild?.textContent || '', meta: [fmt.count(state.lib.games.length, 'game') + ' in your library'] };
+        return { title: target.querySelector('.tile__label')?.firstChild?.textContent || '', meta: [fmt.count(state.lib.games.filter((g) => g.source !== 'app').length, 'game') + ' in your library'] };
       }
       return null;
     },

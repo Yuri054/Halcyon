@@ -377,7 +377,7 @@ export function createSettings() {
       ]),
       card('library', [
         heading('Games'),
-        row({ key: 'rescan', label: 'Rescan library', iconName: 'refresh', value: fmt.count(state.lib.games.length, 'game'), onSelect: () => report(api.library.rescan()), tip: 'Looks again for Steam games, emulated games and PC ports' }),
+        row({ key: 'rescan', label: 'Rescan library', iconName: 'refresh', value: fmt.count(state.lib.games.filter((g) => g.source !== 'app').length, 'game'), onSelect: () => report(api.library.rescan()), tip: 'Looks again for Steam games, emulated games and PC ports' }),
         row({ key: 'add', label: 'Add a game', iconName: 'plus', sub: 'Any program or command', onSelect: async () => { const id = await addGame(); if (id) app.go('games', { filter: 'all', enter: true, focusKey: `g:${id}` }); }, tip: 'Any program or command, with its own artwork' }),
         row({ key: 'systems', label: 'Emulators and ROM folders', iconName: 'chip', onSelect: () => app.go('systems', { enter: true }), tip: 'Which systems Halcyon finds games for, where their ROMs are, and the emulators that play them' }),
         heading('What’s shown'),

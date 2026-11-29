@@ -4,7 +4,7 @@ const os = require('os');
 const path = require('path');
 
 const HOME = os.homedir();
-const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.bmp']);
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.avif', '.bmp', '.svg']);
 const VIDEO_EXT = new Set(['.webm', '.mp4', '.mkv', '.mov', '.ogv']);
 
 const expandHome = (p) => (p && p.startsWith('~') ? path.join(HOME, p.slice(1)) : p);

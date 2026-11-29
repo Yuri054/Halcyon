@@ -107,7 +107,7 @@ contextBridge.exposeInMainWorld('halcyon', {
     status: call('bt:status'), scan: call('bt:scan'), stopScan: call('bt:stopScan'), pair: call('bt:pair'),
     connect: call('bt:connect'), disconnect: call('bt:disconnect'), forget: call('bt:forget'), power: call('bt:power'),
   },
-  apps: { games: call('apps:games'), openQuiver: call('apps:openQuiver') },
+  apps: { games: call('apps:games'), openQuiver: call('apps:openQuiver'), installed: call('apps:installed'), add: call('apps:add'), remove: call('apps:remove'), move: call('apps:move') },
   achievements: { game: call('achievements:game'), totals: call('achievements:totals'), testToast: call('achievements:testToast') },
   retro: { status: call('retro:status'), signIn: call('retro:signIn'), signOut: call('retro:signOut'), sync: call('retro:sync'), game: call('retro:game') },
   youtube: {

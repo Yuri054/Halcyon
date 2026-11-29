@@ -816,6 +816,40 @@ if (!app.requestSingleInstanceLock()) {
       if (r.ok) for (const ms of [4000, 12000, 30000]) setTimeout(() => rescan().catch(() => {}), ms);
       return r;
     });
+    // The apps tab: installed programs (desktop entries) the person has put there.
+    const appsList = require('./apps');
+    handle('apps:installed', () => {
+      const list = appsList.installed();
+      const on = new Set((cfg().apps || []).map((a) => a.id));
+      const mark = (a) => ({ ...a, id: `app:${a.id}`, added: on.has(`app:${a.id}`) });
+      return { ok: true, suggested: appsList.suggested(list).map(mark), all: list.map(mark) };
+    });
+    handle('apps:add', (desktopId) => {
+      const found = appsList.installed().find((a) => `app:${a.id}` === desktopId);
+      if (!found) return { ok: false, error: 'That app isn’t installed any more.' };
+      const list = cfg().apps || (cfg().apps = []);
+      if (!list.some((a) => a.id === desktopId)) list.push({ id: desktopId, name: found.name, command: found.command, icon: found.icon });
+      store.save();
+      library.snapshot();
+      pushLibrary();
+      return { ok: true };
+    });
+    handle('apps:remove', (id) => {
+      cfg().apps = (cfg().apps || []).filter((a) => a.id !== id);
+      store.save();
+      pushLibrary();
+      return { ok: true };
+    });
+    handle('apps:move', (id, to) => {
+      const list = cfg().apps || [];
+      const at = list.findIndex((a) => a.id === id);
+      if (at < 0) return { ok: false };
+      const [a] = list.splice(at, 1);
+      list.splice(Math.max(0, Math.min(list.length, Number(to) || 0)), 0, a);
+      store.save();
+      pushLibrary();
+      return { ok: true };
+    });
     // Bluetooth controllers: what's known, looking for new ones, pairing them properly.
     const bluetooth = require('./bluetooth');
     handle('bt:status', () => bluetooth.status());

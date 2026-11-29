@@ -1486,3 +1486,13 @@ body[data-theme='x360']:has(.layer--storage:not(.is-closing)) #hints { left: cal
 [data-theme='x360'] .layer--bt:not(.layer--guide) .panel__list .row.row--bt.is-warn:not(.is-focused) .row__sub { color: #b07400; }
 [data-theme='x360'] .layer--bt.is-busy .panel__list { opacity: 0.5; pointer-events: none; }
 body[data-theme='x360']:has(.layer--bt:not(.is-closing)) #hints { left: calc(50% - min(44rem, 50vw - 4rem)); }
+
+/* 360 apps tab: square tiles three high, an app's icon on a white face with its name under it. */
+.view--apps .appsgrid {
+  --row: min(13.2rem, calc((100vh - 25rem) / 3));
+  display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, var(--row)); grid-auto-columns: var(--row); gap: 0.4rem;
+}
+.view--apps .appsgrid > .tile { width: auto; height: auto; min-width: 0; }
+.view--apps .apptile .tile__brandlogo { width: 50%; max-height: 50%; margin-bottom: 1.6rem; filter: none; }
+.view--apps .apptile .tile__label { position: absolute; left: 0.8rem; right: 0.8rem; bottom: 0.6rem; color: #3a3a3a; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: none; }
+body[data-theme='x360'].x360-centerTabs .view--apps .block--apps { margin-left: max(0px, calc((100vw - 2 * var(--gutter)) * 0.06)); }

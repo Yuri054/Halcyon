@@ -61,10 +61,14 @@ export const game = (id) => state.lib.games.find((g) => g.id === id);
 /** Games Steam lists with no controller support (or that the user marked that way). */
 export const noPadGames = () => state.lib.games.filter((g) => g.controller === 'none');
 
+/** The apps on the apps tab, in the person's order. */
+export const appEntries = () => state.lib.games.filter((g) => g.source === 'app');
+
 export function visibleGames() {
   const s = state.lib.settings;
   // A ROM whose game is installed as a PC port (shadowedBy) isn't listed: the port is.
-  let list = (s.showHidden ? state.lib.games : state.lib.games.filter((g) => !g.hidden)).filter((g) => !g.shadowedBy);
+  // Apps (the apps tab) are library entries too, but not games.
+  let list = (s.showHidden ? state.lib.games : state.lib.games.filter((g) => !g.hidden)).filter((g) => !g.shadowedBy && g.source !== 'app');
   if (s.controllerOnly) list = list.filter((g) => g.controller !== 'none');
   return list;
 }

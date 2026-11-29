@@ -24,13 +24,14 @@ import { createCollections } from './views/collections.js';
 import { createSystems } from './views/systems.js';
 import { createSettings } from './views/settings.js';
 import { createSocial } from './views/social.js';
+import { createApps } from './views/apps.js';
 import { openFriends, startFriendNotices } from './ui/friends.js';
 import { askStartScreen } from './ui/startscreen.js';
 
 const $ = (id) => document.getElementById(id);
 // The tabs along the top. Store and collections are switched off (their pages still exist,
 // nothing links to them); systems lives under settings as its second sub-tab.
-const ORDER = ['home', 'social', 'games', 'tv', 'music', 'settings'];
+const ORDER = ['home', 'social', 'games', 'tv', 'music', 'apps', 'settings'];
 // Systems (emulators and ROM folders) is reached from Settings › Library; it has no sub-tab.
 const SUBTABS = {};
 const TAB_OF = { systems: 'settings' };
@@ -158,7 +159,7 @@ function renderProfile() {
   }
   if (!p) { el.hidden = true; return; }
   el.hidden = false;
-  const games = state.lib.games.filter((g) => g.installed && !g.shadowedBy).length;
+  const games = state.lib.games.filter((g) => g.installed && !g.shadowedBy && g.source !== 'app').length;
   const hours = Math.round(state.lib.games.reduce((n, g) => n + (g.playtimeMin || 0), 0) / 60);
   // The score: achievements unlocked (like a Gamerscore), else hours played.
   const unlocked = gamerscore();
@@ -832,7 +833,7 @@ async function boot() {
   startFriendNotices();
 
   const media = { tv: createMedia({ id: 'tv', label: 'movies & tv', kind: 'video' }), music: createMedia({ id: 'music', label: 'music', kind: 'music' }) };
-  for (const v of [createHome(), createSocial(), createGames(), media.tv, media.music, createStore(), createCollections(), createSystems(), createSettings()]) {
+  for (const v of [createHome(), createSocial(), createGames(), media.tv, media.music, createApps(), createStore(), createCollections(), createSystems(), createSettings()]) {
     views[v.id] = v;
     v.el.hidden = true;
     watchCuts(v.el);

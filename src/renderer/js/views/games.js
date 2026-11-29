@@ -74,8 +74,7 @@ export function createGames() {
     lastFirst = null;
     const at = keepKey ? shown.findIndex((g) => `g:${g.id}` === keepKey) : -1;
     csel = at >= 0 ? at : Math.min(csel, Math.max(0, shown.length - 1));
-    const name = state.query ? `“${state.query}”` : state.filter === 'installed' ? 'My Games' : filterLabel(state.filter);
-    grid.replaceChildren(h('div', { class: 'nxe' }, h('div', { class: 'nxe__title' }, name), h('div', { class: 'nxe__row' })));
+    grid.replaceChildren(h('div', { class: 'nxe' }, h('div', { class: 'nxe__row' })));
     classicLayout(false);
   }
   /** How many whole cards fit across (from the window: the row has no width while hidden). */
@@ -83,12 +82,16 @@ export function createGames() {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     const cs = getComputedStyle(grid);
     const across = window.innerWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    return Math.max(1, Math.floor((across + CGAP * rem) / ((CARD + CGAP) * rem)));
+    const fit = Math.max(1, Math.floor((across + CGAP * rem) / ((CARD + CGAP) * rem)));
+    // The row sits in the middle: what's left over either side of the cards that fit.
+    const count = Math.min(fit, shown.length);
+    return { fit, offset: Math.max(0, (across - (count * (CARD + CGAP) - CGAP) * rem) / 2) };
   }
   function classicLayout(doFocus = true) {
     const row = grid.querySelector('.nxe__row');
     if (!row || !shown.length) return;
-    const fit = classicFit();
+    const { fit, offset } = classicFit();
+    row.style.marginLeft = `${offset}px`;
     // Keep a card of room either side of the selection where there is one; otherwise the row stays put.
     const margin = fit >= 4 ? 1 : 0;
     if (csel < cfirst + margin) cfirst = csel - margin;

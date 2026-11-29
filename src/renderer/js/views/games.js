@@ -9,7 +9,7 @@ import {
   game as findGame, gameContext, fmt, padSupport, isPlaying,
 } from '../core/state.js';
 import { app } from '../core/bus.js';
-import { gameTile } from '../ui/tile.js';
+import { gameTile, actionTile } from '../ui/tile.js';
 import { gameMenu } from '../ui/gamemenu.js';
 import { keyboard } from '../ui/osk.js';
 import { menu, openPanel } from '../ui/dialog.js';
@@ -130,8 +130,36 @@ export function createGames() {
       if (again) focus.focus(again, { layer: focus.base(), scroll: 'instant' });
     }, 120);
   }
-  const el = h('section', { class: 'view view--games' }, h('div', { class: 'toolbar' }, title, chips, pos, tools), grid, detail);
+  // 360 option "Games front page": the console's games page first (My Games, Browse Games,
+  // Search Games and a big feature); the covers are behind My Games and Browse Games.
+  const front = h('div', { class: 'blocks gamesfront', 'data-focus-group': true, 'data-focus-restore': true, hidden: true });
+  const el = h('section', { class: 'view view--games' }, h('div', { class: 'toolbar' }, title, chips, pos, tools), grid, detail, front);
   let shown = [];
+  let opened = false;   // past the front page, into the covers
+  const frontOn = () => document.body.dataset.theme === 'x360' && (state.lib.settings.x360 || {}).gamesFront === true;
+  const onFront = () => frontOn() && !opened;
+
+  /** Into the covers from the front page, showing one set of games for this visit. */
+  function openWall(f) {
+    opened = true;
+    if (ownFilter == null) ownFilter = state.filter;
+    state.filter = f;
+    state.query = '';
+    render({ resetScroll: true });
+    focusGrid();
+    app.refreshChrome();
+  }
+  function renderFront() {
+    const recent = sortGames(visibleGames().filter((g) => g.installed), 'recent');
+    const feature = recent.find((g) => g.lastPlayed) || recent[0];
+    let i = 0;
+    const at = (t, area) => { t.style.gridArea = area; return t; };
+    front.replaceChildren(h('div', { class: 'gamesfront__grid' },
+      at(actionTile({ key: 'gf:mine', label: 'My Games', iconName: 'pad', tone: 'accent', index: i++, onSelect: () => openWall('installed') }), 'a1'),
+      at(actionTile({ key: 'gf:browse', label: 'Browse Games', iconName: 'download', tone: 'accent', index: i++, onSelect: () => openWall('uninstalled') }), 'a2'),
+      at(actionTile({ key: 'gf:search', label: 'Search Games', iconName: 'search', tone: 'accent', index: i++, onSelect: () => { opened = true; if (ownFilter == null) ownFilter = state.filter; state.filter = 'all'; render(); doSearch(); } }), 'a3'),
+      feature && at(gameTile(feature, 'hero', i++), 'hero')));
+  }
 
   // The filters, grouped: the everyday ones first (also the chip row and LT/RT), then where a
   // game is from, how it does with a controller, and the rest.
@@ -175,6 +203,9 @@ export function createGames() {
   }
 
   function render({ resetScroll = false } = {}) {
+    el.classList.toggle('is-front', onFront());
+    front.hidden = !onFront();
+    if (onFront()) { renderFront(); return; }
     const sort = state.lib.settings.sort || 'recent';
     const v = view();
     const keepScroll = v === 'list' ? grid.scrollTop : grid.scrollLeft;
@@ -339,6 +370,7 @@ export function createGames() {
     render,
     /** Show a filter for this visit only (from another page); the saved filter is left alone. */
     setFilter(f) {
+      opened = true;
       if (ownFilter == null) ownFilter = state.filter;
       state.filter = f;
       state.query = '';
@@ -351,8 +383,15 @@ export function createGames() {
       ownFilter = null;
       return true;
     },
-    defaultFocus: () => grid.querySelector('[data-focus]') || focus.byKey(chips, `f:${state.filter}`) || focus.byKey(tools, 't:filter'),
+    /** Coming back to games starts on the front page again (when it's on). */
+    reset() { if (opened) { opened = false; if (ownFilter != null) { state.filter = ownFilter; ownFilter = null; } } },
+    defaultFocus: () => (onFront() ? front.querySelector('[data-focus]') : null) || grid.querySelector('[data-focus]') || focus.byKey(chips, `f:${state.filter}`) || focus.byKey(tools, 't:filter'),
     onAction(action, target, repeat) {
+      if (onFront()) {
+        if (action === 'start') { focus.byKey(front, 'gf:search')?.click(); return true; }
+        if (action === 'y' && target?.dataset.game) { gameMenu(target.dataset.game); return true; }
+        return false;
+      }
       if (action === 'start') { doSearch(); return true; }
       if (action === 'select') { pickView(1); return true; }
       const inGrid = target && grid.contains(target);
@@ -388,6 +427,15 @@ export function createGames() {
       return false;
     },
     onBack(target) {
+      // From the covers, B goes back to the front page (when it's on).
+      if (frontOn() && opened && !state.query) {
+        opened = false;
+        if (ownFilter != null) { state.filter = ownFilter; ownFilter = null; }
+        render();
+        focus.focus(front.querySelector('[data-focus]'), { layer: focus.base() });
+        app.refreshChrome();
+        return true;
+      }
       if (state.query) { state.query = ''; render({ resetScroll: true }); focusGrid(); app.refreshChrome(); return true; }
       if (target && grid.contains(target)) { return focus.focusKey(`f:${state.filter}`) || focus.focusKey('t:filter'); }
       return false;

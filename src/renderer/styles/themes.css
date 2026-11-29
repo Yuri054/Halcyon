@@ -1366,3 +1366,15 @@ body[data-theme='x360']:has(.layer--community:not(.is-closing)) #hints { left: c
 [data-theme='x360'] .layer--community .layer__scrim { background: rgba(8, 8, 8, 0.8); backdrop-filter: blur(0.6rem); }
 [data-theme='x360'] .layer--downloads:not(.layer--guide) .panel__list .row.row--icon:not(.row--card) .row__thumb { width: 4.2rem; }
 [data-theme='x360'] .layer--guide .row--icon .row__thumb { order: 0; width: 2.6rem; }
+
+/* 360 games front page (theme option): three tiles down the left and a big feature, like the console's. */
+.gamesfront { display: none; }
+[data-theme='x360'] .view--games .gamesfront:not([hidden]) { display: flex; padding-top: 1.4rem; }
+[data-theme='x360'] .view--games.is-front > .toolbar, [data-theme='x360'] .view--games.is-front > .wall, [data-theme='x360'] .view--games.is-front > .games__detail { display: none; }
+[data-theme='x360'] .gamesfront__grid {
+  --row: min(13.2rem, calc((100vh - 25rem) / 3));
+  display: grid; gap: 0.4rem; grid-template-columns: calc(var(--row) * 1.34) calc(var(--row) * 3.9); grid-template-rows: repeat(3, var(--row));
+  grid-template-areas: 'a1 hero' 'a2 hero' 'a3 hero';
+}
+[data-theme='x360'] .gamesfront__grid > .tile { width: auto; height: auto; min-width: 0; }
+body[data-theme='x360'].x360-centerTabs .view--games .gamesfront__grid { margin-left: max(0px, calc((100vw - var(--row) * 5.24 - 0.4rem) / 2 - var(--gutter))); }

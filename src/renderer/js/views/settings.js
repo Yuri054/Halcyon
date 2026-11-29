@@ -251,6 +251,8 @@ export function createSettings() {
           toggle('gamerscore', 'Show gamerscore', 'Under your name at the top right'),
           { heading: 'Bottom of the screen' },
           { label: 'Button hints', sub: x360Option('fewHints') ? 'Only A, X and Y on the main pages; menus and the player show them all' : 'Every button the page uses', value: 'hints', hint: x360Option('fewHints') ? 'A, X and Y only' : 'All', iconName: 'pad', verb: 'Change' },
+          { heading: 'Games' },
+          { label: 'Games front page', sub: 'Opens on My Games, Browse Games and Search Games, as on the console; the covers are behind My Games (to play) and Browse Games (to download)', value: 'gamesFront', checked: (state.lib.settings.x360 || {}).gamesFront === true, verb: (state.lib.settings.x360 || {}).gamesFront === true ? 'Turn off' : 'Turn on' },
           { heading: 'Tiles and covers' },
           toggle('glow', 'Lime focus glow', 'The selected tile gets a bright green border and glow and lifts forward'),
           toggle('names', 'Names on every cover', 'A dark name bar along the bottom of each cover, not only the selected one'),
@@ -264,6 +266,7 @@ export function createSettings() {
       if (pick == null) return;
       selected = pick;
       if (pick.startsWith('t:')) { const key = pick.slice(2); await setX360({ [key]: !x360Option(key) }); continue; }
+      if (pick === 'gamesFront') { await setX360({ gamesFront: (state.lib.settings.x360 || {}).gamesFront !== true }); continue; }
       if (pick === 'tabs') { await setX360({ centerTabs: !x360Option('centerTabs') }); continue; }
       if (pick === 'hints') { await setX360({ fewHints: !x360Option('fewHints') }); continue; }
       if (pick === 'corner') {

@@ -12,6 +12,7 @@ import { editCustomGame, addGame, report } from '../ui/gamemenu.js';
 import { enableControls, disableControls } from '../ui/downloads.js';
 import { actionTile } from '../ui/tile.js';
 import { openFriends, onlineFriends } from '../ui/friends.js';
+import { openControllers } from '../ui/bluetooth.js';
 
 const KIND = { native: 'Native install', flatpak: 'Flatpak', snap: 'Snap', custom: 'Added folder' };
 
@@ -338,7 +339,7 @@ export function createSettings() {
     scroller.replaceChildren(
       card('system', [
         heading('Controllers'),
-        row({ key: 'pads', label: 'Controllers', iconName: 'pad', sub: state.pads.length ? state.pads.map((p) => p.name).join(', ') : 'None connected — plug one in at any time', value: state.pads.length ? `${state.pads.length} connected` : 'None' }),
+        row({ key: 'pads', label: 'Controllers & Bluetooth', iconName: 'pad', sub: state.pads.length ? state.pads.map((p) => p.name).join(', ') : 'Pair a wireless controller, or plug one in at any time', value: state.pads.length ? `${state.pads.length} connected` : 'None', onSelect: openControllers, tip: 'Pair wireless controllers, see their battery, connect, disconnect or forget them' }),
         row({ key: 'homeButton', label: 'Home button opens the Guide', iconName: 'home', toggle: s.homeButtonGuide !== false,
           sub: s.homeButtonGuide === false ? 'Steam keeps the Home button' : home.steamReleased ? 'Over any game · Steam told to leave it alone' : home.steamConnected === false ? 'Over any game · turn on Steam download controls too' : 'Over any game',
           onSelect: () => set({ homeButtonGuide: s.homeButtonGuide === false }),

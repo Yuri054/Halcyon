@@ -6,6 +6,7 @@ import { h, icon, flash } from '../core/dom.js';
 import * as focus from '../core/focus.js';
 import { sfx } from '../core/sfx.js';
 import { cardPending, cardIn, handCard } from './card.js';
+import { openControllers } from './bluetooth.js';
 import { api, state, visibleGames, sortGames, fmt } from '../core/state.js';
 import { app } from '../core/bus.js';
 import { openPanel } from './dialog.js';
@@ -172,6 +173,7 @@ export async function openGuide({ select = null } = {}) {
     return [
       volume.item(),
       { label: playing.length ? 'Move game to another screen' : 'Move to another screen', value: 'movescreen', key: 'movescreen', iconName: 'screen', verb: 'Choose' },
+      { label: 'Controllers', value: 'controllers', key: 'controllers', iconName: 'pad', verb: 'Open', hint: state.pads.length ? String(state.pads.length) : '' },
       !overTask && { label: 'Settings', value: 'go:settings', key: 'go:settings', iconName: 'gear' },
       ...Object.entries(POWER).map(([id, p]) => ({ label: p.label, value: `power:${id}`, key: `power:${id}`, iconName: p.iconName, danger: id === 'exit' })),
     ];
@@ -240,6 +242,7 @@ export async function openGuide({ select = null } = {}) {
     if (pick === 'np:toggle') { nowPlaying()?.toggle(); continue; }
     if (pick === 'downloads') { after = () => app.downloads(); break; }
     if (pick === 'storage') { after = () => app.storage(); break; }
+    if (pick === 'controllers') { after = () => openControllers(); break; }
     if (pick === 'movescreen') {
       const list = (await api.system.displays().catch(() => [])) || [];
       const where = await panel.ask({

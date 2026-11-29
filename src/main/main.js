@@ -816,6 +816,17 @@ if (!app.requestSingleInstanceLock()) {
       if (r.ok) for (const ms of [4000, 12000, 30000]) setTimeout(() => rescan().catch(() => {}), ms);
       return r;
     });
+    // Bluetooth controllers: what's known, looking for new ones, pairing them properly.
+    const bluetooth = require('./bluetooth');
+    handle('bt:status', () => bluetooth.status());
+    handle('bt:scan', (seconds) => bluetooth.startScan(Number(seconds) || 60));
+    handle('bt:stopScan', () => bluetooth.stopScan());
+    handle('bt:pair', (mac) => bluetooth.pair(String(mac || '')));
+    handle('bt:connect', (mac) => bluetooth.connect(String(mac || '')));
+    handle('bt:disconnect', (mac) => bluetooth.disconnect(String(mac || '')));
+    handle('bt:forget', (mac) => bluetooth.forget(String(mac || '')));
+    handle('bt:power', (on) => bluetooth.power(Boolean(on)));
+    app.on('before-quit', () => bluetooth.stopScan());
     // The storage manager: each drive with its free space, and the games on it, largest first.
     handle('storage:info', () => {
       const fs = require('fs');

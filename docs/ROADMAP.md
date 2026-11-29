@@ -5,9 +5,9 @@ fully functional Linux gaming front-end. Ticked items are done.
 
 ## Top priorities
 
-- [ ] **Bluetooth and controller pairing in Halcyon** — Settings › Controllers: nearby pads,
-      pair / trust / connect properly (bonded), forget, battery, a button-test screen.
-      *(In progress.)*
+- [x] **Bluetooth and controller pairing in Halcyon** — Settings › Controllers: nearby pads,
+      pair / trust / connect properly (bonded), forget, battery. *(Done; still to add: a
+      button-test screen.)*
 - [ ] **An "apps" tab**, like the 2011 dashboard — YouTube, Jellyfin, a browser, Discord,
       Spotify, Moonlight… launched like games. Brings back the 360's seventh tab.
 - [ ] **Other stores** — games from Heroic (Epic / GOG), Lutris and itch.io in the library

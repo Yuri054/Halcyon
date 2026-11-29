@@ -500,13 +500,7 @@ export function createHome() {
     render,
     // The first real tile (top-left), not the search tab peeking in at the edge.
     defaultFocus: () => scroller.querySelector('.metro [data-focus]') || scroller.querySelector('[data-focus]:not(.tile--peek)') || scroller.querySelector('[data-focus]'),
-    onAction(action, target, repeat) {
-      // 360: right from the last column goes on to the social page peeking in at that edge.
-      if (action === 'right' && metroMode() && !draft && target?.closest('.metro')) {
-        if (focus.move('right')) { sfx.move(); return true; }
-        if (!repeat) app.go('social', { enter: true });
-        return true;
-      }
+    onAction(action, target) {
       const id = target?.dataset.game;
       const onTile = target?.dataset.slot || target?.dataset.key === 'q:+';
       // Y on a game: its options, as everywhere else (with "Arrange home" at the end).

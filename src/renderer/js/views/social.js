@@ -72,7 +72,7 @@ export function createSocial() {
       const fromFriend = action === 'left' && target?.dataset.friend && target.offsetLeft <= target.parentElement.firstElementChild.offsetLeft;
       if ((fromTiles && action === 'right') || fromFriend) {
         const pool = [...scroller.querySelectorAll(fromTiles ? '.social__friend' : '.social__tiles [data-focus]')];
-        if (!pool.length) { sfx.edge(); return true; }
+        if (!pool.length) return false;   // nothing across the middle: on to the next section
         const y = target.getBoundingClientRect().top + target.offsetHeight / 2;
         const firstCol = fromTiles ? pool.filter((t) => t.offsetLeft === pool[0].offsetLeft) : pool;
         const near = firstCol.reduce((a, b) => (Math.abs(b.getBoundingClientRect().top + b.offsetHeight / 2 - y) < Math.abs(a.getBoundingClientRect().top + a.offsetHeight / 2 - y) ? b : a));

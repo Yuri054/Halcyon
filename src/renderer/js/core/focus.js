@@ -117,7 +117,8 @@ export function focusFirst(root, opts) {
 }
 
 /** Move focus in a direction using geometry. Returns false at an edge. */
-export function move(dir) {
+/** Move focus one step in a direction. `within` keeps it inside that element. */
+export function move(dir, { within = null } = {}) {
   const layer = top();
   if (!layer) return false;
   const list = items(layer.root);
@@ -133,7 +134,7 @@ export function move(dir) {
   let bestScore = Infinity;
 
   for (const el of list) {
-    if (el === cur) continue;
+    if (el === cur || (within && !within.contains(el))) continue;
     const r = el.getBoundingClientRect();
     const rcx = r.left + r.width / 2;
     const rcy = r.top + r.height / 2;

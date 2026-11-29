@@ -352,13 +352,13 @@ export function createGames() {
       return true;
     },
     defaultFocus: () => grid.querySelector('[data-focus]') || focus.byKey(chips, `f:${state.filter}`) || focus.byKey(tools, 't:filter'),
-    onAction(action, target) {
+    onAction(action, target, repeat) {
       if (action === 'start') { doSearch(); return true; }
       if (action === 'select') { pickView(1); return true; }
       const inGrid = target && grid.contains(target);
       // Classic: left / right along the covers, up / down through the categories, LT / RT jump.
       if (view() === 'classic' && inGrid) {
-        if (action === 'left' || action === 'right') { if (!classicMove(action === 'left' ? -1 : 1)) sfx.edge(); else sfx.move(); return true; }
+        if (action === 'left' || action === 'right') { if (classicMove(action === 'left' ? -1 : 1)) sfx.move(); else if (!app.edgeStep?.(action, repeat) && !repeat) sfx.edge(); return true; }
         if (action === 'lt' || action === 'rt') { if (classicMove(action === 'lt' ? -5 : 5)) sfx.move(); else sfx.edge(); return true; }
         if (action === 'down' || (action === 'up' && filters().indexOf(state.filter) > 0)) { csel = 0; cycleFilter(action === 'up' ? -1 : 1); sfx.move(); return true; }
       }

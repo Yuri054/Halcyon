@@ -738,7 +738,12 @@ function onAction(action, repeat) {
     case 'up': case 'down': case 'left': case 'right':
       // Sideways along the section names changes section too: same pace as the bumpers.
       if ((action === 'left' || action === 'right') && target && $('tabs').contains(target) && sectionCoolingDown()) break;
-      if (focus.move(action)) { if (!$('tabs').contains(focus.top().current)) sfx.move(); }   // a section change plays its own sound
+      // 360: sideways on a page stays on the page (past its last tile is the next section),
+      // rather than jumping up into the section names.
+      if (focus.move(action, { within: stripOn() && (action === 'left' || action === 'right') && layer === focus.base() && views[state.section]?.el.contains(target) ? views[state.section].el : null })) {
+        if (!$('tabs').contains(focus.top().current)) sfx.move();   // a section change plays its own sound
+      }
+      else if (layer === focus.base() && target && views[state.section]?.el.contains(target) && edgeStep(action, repeat)) { /* on to the next section */ }
       else if (!repeat) { sfx.edge(); bump(target, action); }
       break;
     case 'accept':
@@ -749,6 +754,20 @@ function onAction(action, repeat) {
       break;
     default:
   }
+}
+
+/**
+ * 360: left or right past the last thing on a page goes on to the section beside it (the one
+ * showing faintly at that edge), as on the console. Holding the stick stops at the edge rather
+ * than running on through the sections. True when it handled the press.
+ */
+function edgeStep(action, repeat) {
+  if (!stripOn() || (action !== 'left' && action !== 'right')) return false;
+  const i = ORDER.indexOf(tabOf(state.section)) + (action === 'right' ? 1 : -1);
+  if (i < 0 || i >= ORDER.length) return false;
+  if (repeat || sectionCoolingDown()) return true;
+  go(ORDER[i], { enter: true });
+  return true;
 }
 
 function bump(el, dir) {
@@ -804,7 +823,7 @@ function baseBack(target) {
 // -------------------------------------------------------------------- boot
 
 async function boot() {
-  Object.assign(app, { go, launch, resume: resumeGame, refreshChrome, guide, search: searchGames, downloads: openDownloads, storage: openStorage, achievements: openAchievements, friends: openFriends });
+  Object.assign(app, { go, edgeStep, launch, resume: resumeGame, refreshChrome, guide, search: searchGames, downloads: openDownloads, storage: openStorage, achievements: openAchievements, friends: openFriends });
   state.lib = await api.library.get();
   applySettings();
   startFriendNotices();

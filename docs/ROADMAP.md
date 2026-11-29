@@ -18,7 +18,7 @@ fully functional Linux gaming front-end. Ticked items are done.
 
 ## Closer to the 360
 
-- [ ] **Ring of light** — the four-quadrant player indicator when a controller connects;
+- [x] **Ring of light** — the four-quadrant player indicator when a controller connects;
       DualShock / DualSense light bars set to the player's colour.
 - [ ] **Gamer card** — your profile as a card (gamerscore, recently played, recent
       achievements); friends' cards the same, with the achievement comparison.

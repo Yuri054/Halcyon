@@ -973,10 +973,13 @@ async function boot() {
       if (announce) {
         const added = pads.find((p) => !before.some((b) => b.index === p.index));
         const removed = before.find((b) => !pads.some((p) => p.index === b.index));
-        if (added) toast(added.name, { type: 'pad', title: 'Controller connected' });
+        // The 360's ring of light: which player this pad is (in the order pads connected).
+        if (added) toast(added.name, { type: 'pad', title: `Player ${pads.indexOf(added) + 1}`, ring: pads.indexOf(added) + 1 });
         else if (removed) toast(removed.name, { type: 'pad', title: 'Controller disconnected' });
       }
       if (state.section === 'settings') views.settings.render();
+      // PlayStation pads' light bars to their player colours.
+      if (state.lib.settings.padLights !== false) setTimeout(() => api.system.padLights().catch(() => {}), announce ? 900 : 0);
     },
   });
 

@@ -340,6 +340,7 @@ export function createSettings() {
       card('system', [
         heading('Controllers'),
         row({ key: 'pads', label: 'Controllers & Bluetooth', iconName: 'pad', sub: state.pads.length ? state.pads.map((p) => p.name).join(', ') : 'Pair a wireless controller, or plug one in at any time', value: state.pads.length ? `${state.pads.length} connected` : 'None', onSelect: openControllers, tip: 'Pair wireless controllers, see their battery, connect, disconnect or forget them' }),
+        row({ key: 'padLights', label: 'Player colours on PlayStation pads', iconName: 'pad', value: state.lib.settings.padLights === false ? 'Off' : 'On', onSelect: async () => { await set({ padLights: state.lib.settings.padLights === false }); if (state.lib.settings.padLights !== false) api.system.padLights().catch(() => {}); }, tip: 'Sets DualShock 4 and DualSense light bars to the player’s colour (1 blue, 2 red, 3 green, 4 pink), like the 360’s ring of light' }),
         row({ key: 'homeButton', label: 'Home button opens the Guide', iconName: 'home', toggle: s.homeButtonGuide !== false,
           sub: s.homeButtonGuide === false ? 'Steam keeps the Home button' : home.steamReleased ? 'Over any game · Steam told to leave it alone' : home.steamConnected === false ? 'Over any game · turn on Steam download controls too' : 'Over any game',
           onSelect: () => set({ homeButtonGuide: s.homeButtonGuide === false }),

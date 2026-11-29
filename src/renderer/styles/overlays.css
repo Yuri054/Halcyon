@@ -765,3 +765,15 @@ body.hide-gamerscore .profile__score { display: none; }
 .nxe__rating.is-mixed b { color: #b5891a; }
 .nxe__rating.is-bad b { color: #b33a2c; }
 .nxe__rate { font-size: 1.15rem; margin-top: -0.2rem; }
+
+/* The ring of light in a controller notification: grey quadrants, the player's one lit green
+   after a sweep round, as when a 360 controller connects. */
+.toast__orb--ring { background: none !important; box-shadow: none !important; padding: 0; }
+.ring { width: 100%; height: 100%; overflow: visible; }
+.ring__button { fill: #e9ecec; stroke: rgba(0, 0, 0, 0.18); stroke-width: 1; }
+.ring__x { stroke: #7a8086; stroke-width: 5; stroke-linecap: round; }
+.ring path[class^='ring__q'] { fill: rgba(255, 255, 255, 0.22); stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.8;
+  animation: ringSweep 0.9s ease both; animation-delay: calc(var(--n) * 0.12s); }
+.ring path.is-on { animation: ringSweep 0.9s ease both, ringOn 0.4s ease 0.75s forwards; animation-delay: calc(var(--n) * 0.12s), 0.75s; }
+@keyframes ringSweep { 0% { fill: rgba(255, 255, 255, 0.22); } 40% { fill: #9be65f; } 100% { fill: rgba(255, 255, 255, 0.22); } }
+@keyframes ringOn { from { fill: rgba(255, 255, 255, 0.22); } to { fill: #7cd63f; filter: drop-shadow(0 0 3px rgba(124, 214, 63, 0.9)); } }

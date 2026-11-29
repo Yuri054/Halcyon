@@ -1123,6 +1123,7 @@ if (!app.requestSingleInstanceLock()) {
       });
     });
     handle('system:setVolume', (patch) => system.setVolume(patch || {}));
+    handle('system:padLights', () => ({ ok: true, pads: require('./lightbar').apply() }));
     handle('system:power', async (action) => {
       store.flush();
       return system.power(action);

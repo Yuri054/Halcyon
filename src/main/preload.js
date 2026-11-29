@@ -135,6 +135,7 @@ contextBridge.exposeInMainWorld('halcyon', {
   system: {
     status: call('system:status'),
     setVolume: call('system:setVolume'),
+    padLights: call('system:padLights'),
     displays: call('system:displays'),
     startScreen: call('system:startScreen'),
     keepAwake: call('system:keepAwake'),

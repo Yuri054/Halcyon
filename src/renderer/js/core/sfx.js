@@ -12,12 +12,12 @@ let packGain = 0.7;
 const TARGET_DB = {
   move: -27, typing: -27, edge: -27,
   select: -21, back: -21, open: -21, launch: -21,
-  sectionLeft: -22, sectionRight: -22, guide: -22, wake: -24,
+  sectionLeft: -22, sectionRight: -22, guide: -22, guideClose: -22, wake: -24,
   toast: -21, download: -21, error: -21,
   boot: -16,
 };
 /** Sounds that cut off their previous play instead of layering on it. */
-const CUT = new Set(['move', 'typing', 'edge', 'sectionLeft', 'sectionRight', 'guide']);
+const CUT = new Set(['move', 'typing', 'edge', 'sectionLeft', 'sectionRight', 'guide', 'guideClose']);
 
 /** Loudest 50 ms (RMS, all channels) and where the sound actually begins. */
 function measure(buffer) {
@@ -77,7 +77,7 @@ function sample(event) {
     const c = audio();
     // Repeated sounds restart instead of stacking; the section whooshes (both
     // directions share one slot) fade the last one out quickly.
-    const slot = event.startsWith('section') || event === 'guide' ? 'section' : event;
+    const slot = event.startsWith('section') || event.startsWith('guide') ? 'section' : event;
     const prev = playing.get(slot);
     if (prev && CUT.has(event)) {
       try {
@@ -155,6 +155,8 @@ export const sfx = {
   launch: () => play('launch'),
   boot: () => play('boot'),
   guide: () => play('guide'),
+  /** Closing the Guide: the pack's own sound for it, else its usual back sound. */
+  guideClose: () => { if (!sample('guideClose')) play('back'); },
   wake: () => play('wake'),
   typing: () => play('typing', 'move'),
 };

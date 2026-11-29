@@ -23,6 +23,7 @@ const DECK = {
   sectionRight: ['deck_ui_side_menu_fly_out.wav', 'deck_ui_tab_transition_01.wav'],
   open: ['deck_ui_show_modal.wav'],
   guide: ['deck_ui_side_menu_fly_in.wav', 'deck_ui_show_modal.wav'],
+  guideClose: ['deck_ui_side_menu_fly_out.wav'],
   toast: ['deck_ui_toast.wav', 'deck_ui_message_toast.wav'],
   error: ['confirmation_negative.wav', 'deck_ui_bumper_end_02.wav'],
   launch: ['deck_ui_launch_game.wav'],

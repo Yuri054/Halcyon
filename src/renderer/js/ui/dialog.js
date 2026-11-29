@@ -7,7 +7,7 @@ import { sfx } from '../core/sfx.js';
 import { wait } from '../core/bus.js';
 import { artImg } from './art.js';
 
-export function openPanel({ side = 'right', silent = false } = {}) {
+export function openPanel({ side = 'right', silent = false, backSound = null } = {}) {
   const head = h('div', { class: 'panel__head' });
   const list = h('div', { class: 'panel__list', 'data-scroller': 'y' });
   const scrim = h('div', { class: 'layer__scrim' });
@@ -24,7 +24,7 @@ export function openPanel({ side = 'right', silent = false } = {}) {
   const layer = focus.pushLayer({
     root: el,
     current: null,
-    onBack: () => { sfx.back(); finish(null); },
+    onBack: () => { (backSound || sfx.back)(); finish(null); },
     onAction: (action, target) => (extra ? extra(action, target, finish) : false),
     hints: (target) => [
       target && { a: 'accept', label: target.dataset.verb || 'Select' },

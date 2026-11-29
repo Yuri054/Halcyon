@@ -629,7 +629,7 @@ async function skipShaders() {
 // ------------------------------------------------------------------- guide
 
 function guide(opts) {
-  if (guideOpen()) { sfx.back(); closeGuide(); return; }
+  if (guideOpen()) { sfx.guideClose(); closeGuide(); return; }
   if (launchUi && !launchUi.dismissable) return;
   openGuide(opts);
 }

@@ -42,7 +42,7 @@ export async function openGuide({ select = null } = {}) {
   // Over a dialog, keyboard or picker the Guide only offers system controls (and the
   // running game), so nothing navigates away underneath an unfinished task.
   const overTask = focus.top() !== focus.base();
-  const panel = openPanel({ side: 'left', silent: true });
+  const panel = openPanel({ side: 'left', silent: true, backSound: sfx.guideClose });
   panel.el.classList.add('layer--guide');
   const me = { panel, dead: false };
   active = me;

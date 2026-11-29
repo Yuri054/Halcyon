@@ -51,6 +51,7 @@ export function createGames() {
   const CARD = 19.6;    // card width, rem
   const CGAP = 1.3;
   let csel = 0;
+  let lastSel = null;   // the selection the cards were last laid out for
   const cTiles = new Map();   // index -> element
   function classicCard(g, n) {
     const art = h('div', { class: 'nxe__art' }, artImg(g.art.cover, 'nxe__img', { lazy: false }) || '');
@@ -69,6 +70,7 @@ export function createGames() {
   }
   function classicRender(keepKey) {
     cTiles.clear();
+    lastSel = null;
     const at = keepKey ? shown.findIndex((g) => `g:${g.id}` === keepKey) : -1;
     csel = at >= 0 ? at : Math.min(csel, Math.max(0, shown.length - 1));
     const name = state.query ? `“${state.query}”` : state.filter === 'installed' ? 'My Games' : filterLabel(state.filter);
@@ -78,14 +80,21 @@ export function createGames() {
   function classicLayout(doFocus = true) {
     const row = grid.querySelector('.nxe__row');
     if (!row || !shown.length) return;
+    // As many whole cards as fit across; the rest wait off to the right, faded.
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    // (From the window, not the row: the row has no width yet while the page is still hidden.)
+    const cs = getComputedStyle(grid);
+    const across = window.innerWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    const fit = Math.max(1, Math.floor((across + CGAP * rem) / ((CARD + CGAP) * rem)));
     const from = Math.max(0, csel - 1);
-    const to = Math.min(shown.length - 1, csel + 7);
+    const to = Math.min(shown.length - 1, csel + fit);
     for (const [n, t] of cTiles) if (n < from || n > to) { t.remove(); cTiles.delete(n); }
     for (let n = from; n <= to; n++) {
       let t = cTiles.get(n);
       if (!t) {
         t = classicCard(shown[n], n);
-        t.style.transform = `translateX(${(n - csel) * (CARD + CGAP) + (n < csel ? -4 : 6)}rem)`;
+        // A new card starts where it would have been before this move, so it glides in with the rest.
+        t.style.transform = `translateX(${(n - (lastSel ?? csel)) * (CARD + CGAP)}rem)`;
         t.style.opacity = '0';
         cTiles.set(n, t);
         row.append(t);
@@ -95,8 +104,9 @@ export function createGames() {
       t.classList.toggle('is-current', k === 0);
       if (k === 0) { t.setAttribute('data-focus', 'true'); classicAch(t, shown[n]); } else t.removeAttribute('data-focus');
       t.style.transform = `translateX(${k * (CARD + CGAP)}rem)`;
-      t.style.opacity = k < 0 ? '0' : '1';
+      t.style.opacity = k < 0 || k >= fit ? '0' : '1';
     }
+    lastSel = csel;
     if (doFocus) focus.focus(cTiles.get(csel), { layer: focus.base(), scroll: false });
   }
   function classicMove(step) {

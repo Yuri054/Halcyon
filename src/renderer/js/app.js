@@ -377,7 +377,8 @@ function hidePartTiles(el) {
   const vr = el.getBoundingClientRect();
   const lo = Number(el.dataset.cutL) - 2;
   const hi = Number(el.dataset.cutR) + 2;
-  for (const t of el.querySelectorAll('.tile, .chip')) {
+  // (Classic's cards are left out: they slide, and the view fades the ones that don't fit itself.)
+  for (const t of el.querySelectorAll('.tile:not(.nxe__card), .chip')) {
     const b = t.getBoundingClientRect();
     const x0 = b.left - vr.left;
     const x1 = b.right - vr.left;

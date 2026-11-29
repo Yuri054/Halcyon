@@ -1295,3 +1295,44 @@ body[data-theme='x360'] .view .tile, body[data-theme='x360'] .view .chip { trans
 .layer.is-carded .panel { animation: none; }
 /* Handing over to the next box: the contents go at once (the card stays in their place). */
 .layer.is-handing .panel { opacity: 0; animation: none; }
+
+/* 360: the friends list is the console's Community box, large and centred: the title, your
+   picture and the time above it; tabs; a green Add Friend row; then big rows with each friend's
+   status in its own column, and how they're sorted at the foot. */
+[data-theme='x360'] .layer--panel.layer--community .panel {
+  top: 12.5rem; left: calc(50% - min(41rem, 50vw - 4rem)); width: min(82rem, 100vw - 8rem);
+  max-height: calc(100vh - 12.5rem - 9rem);
+}
+[data-theme='x360'] .layer--community .panel__head { min-height: 4.6rem; padding: 0 12rem 0.9rem 0.4rem; }
+[data-theme='x360'] .layer--community .panel__title { font-size: 2.15rem; letter-spacing: 0.03em; }
+[data-theme='x360'] .layer--community .panel__subtitle { display: none; }
+[data-theme='x360'] .community__status { right: 0.4rem; color: #fff; }
+[data-theme='x360'] .community__pic { top: 0.2rem; bottom: auto; }
+[data-theme='x360'] .layer--community .community__tabs { margin: 0; }
+[data-theme='x360'] .layer--community .community__tab { padding: 0.75rem 1.6rem; gap: 1rem; font-size: 1.75rem; letter-spacing: 0.02em; background: linear-gradient(180deg, #6c8296, #536a7e); color: #fff; }
+[data-theme='x360'] .layer--community .community__tab .icon { width: 2rem; height: 2rem; }
+[data-theme='x360'] .layer--community .community__tab--count { flex: 0 0 13rem; justify-content: center; }
+[data-theme='x360'] .layer--community .community__tab.is-on { background: #fbfbfb; color: #262626; }
+[data-theme='x360'] .layer--community .panel__list { padding: 0; background: linear-gradient(180deg, #eef0f1, #e1e4e5); }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card) { min-height: 5.6rem; padding: 0.55rem 1rem; gap: 1.2rem; border-bottom: 1px solid #c7cbce; color: #4a4a4a; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card) .row__thumb { width: 4.4rem; aspect-ratio: 1; border-radius: 0; background: #cfd3d5; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card) .row__text { flex: 0 0 40%; min-width: 0; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card) .row__label { font-size: 1.95rem; font-weight: 400; letter-spacing: 0.02em; color: #3c3c3c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card) .row__sub { display: block; font-size: 1.6rem; color: #8a8d8f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--community .row__hint { flex: 1; min-width: 0; font-size: 1.6rem; color: #3c3c3c; gap: 0.8rem; opacity: 1; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--community .row__hint::before { width: 1rem; height: 1.45rem; box-shadow: 0 -0.7rem 0 -0.25rem currentColor; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--community .row__icon { display: none; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).is-focused { background: linear-gradient(180deg, #289a14, #148410); }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).is-focused .row__label, [data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).is-focused .row__sub, [data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).is-focused .row__hint { color: #fff; }
+/* Add Friend: always green, with a big person-and-plus. */
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--addfriend { background: linear-gradient(180deg, #1d7d10, #11630b); color: #fff; min-height: 6.4rem; border-bottom: 0; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--addfriend .row__label { color: #fff; font-size: 2.2rem; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--addfriend .row__icon { display: block; width: 3.6rem; height: 3.6rem; color: #fff; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--addfriend.is-focused { background: linear-gradient(180deg, #3cbf22, #1e9c14); }
+/* How the list is sorted, at the foot. */
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--sortnote { min-height: 4.4rem; border-bottom: 0; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--sortnote .row__label { font-size: 1.75rem; opacity: 1; color: #3c3c3c; }
+[data-theme='x360'] .layer--community:not(.layer--guide) .panel__list .row:not(.row--card).row--sortnote .row__icon { order: 3; margin-left: auto; width: 1.8rem; height: 1.8rem; color: #6c6c6c; }
+body[data-theme='x360']:has(.layer--community:not(.is-closing)) #hints { left: calc(50% - min(41rem, 50vw - 4rem)); }
+/* Over a dark screen, like the Guide it opens from. */
+[data-theme='x360'] .layer--community .layer__scrim { background: rgba(8, 8, 8, 0.8); backdrop-filter: blur(0.6rem); }

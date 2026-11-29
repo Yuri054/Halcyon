@@ -83,8 +83,20 @@ export async function openFriends() {
   cardPending(panel.el);   // 360: opens on a white card (stretched from the Guide's, when it came from there)
   let firstShow = true;
   const tabLabel = h('span');
-  const strip = h('div', { class: 'community__tabs' }, h('div', { class: 'community__tab is-on' }, icon('x-people'), tabLabel));
+  const playingCount = h('span');
+  // Tabs along the top, as on the console: friends in a game, then the friends list itself.
+  const strip = h('div', { class: 'community__tabs' },
+    h('div', { class: 'community__tab community__tab--count' }, icon('pad'), playingCount),
+    h('div', { class: 'community__tab is-on' }, icon('x-people'), tabLabel));
   panel.el.querySelector('.panel__head')?.after(strip);
+  // Your picture and the time above the box, like the Guide.
+  const frame = panel.el.querySelector('.panel');
+  const clock = h('span', { class: 'guide__time' });
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  tick();
+  const clockTimer = setInterval(tick, 10000);
+  frame.append(h('div', { class: 'guide__status community__status' }, clock));
+  if (state.lib.steamProfile?.avatar) frame.append(h('div', { class: 'guide__pic community__pic' }, h('img', { src: state.lib.steamProfile.avatar, alt: '' })));
   const order = { playing: 0, online: 0, busy: 1, away: 1, snooze: 1, offline: 2 };
   let byName = false;
   let selected = null;
@@ -95,6 +107,7 @@ export async function openFriends() {
     const list = [...snap.friends].sort((a, b) => (byName ? 0 : order[a.status] - order[b.status]) || (!byName && a.status === 'offline' && b.status === 'offline' ? (b.lastOnline - a.lastOnline) : 0) || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     const on = list.filter((f) => f.status !== 'offline').length;
     tabLabel.textContent = `Friends (${on} Online)`;
+    playingCount.textContent = String(list.filter((f) => f.status === 'playing').length);
     changed = false;
     let sortPressed = false;
     const asking = panel.ask({
@@ -102,6 +115,7 @@ export async function openFriends() {
       subtitle: snap.error || '',
       selected,
       items: [
+        { label: 'Add Friend', value: 'add', key: 'add', iconName: 'x-people', cls: 'row--addfriend', verb: 'Open Steam' },
         ...list.map((f) => ({
           label: f.name, sub: f.status === 'playing' ? f.game : '', value: `friend:${f.id}`, key: `friend:${f.id}`, art: f.avatar ? [f.avatar] : null,
           iconName: 'user', hint: communityStatus(f), cls: `row--friend row--community row--friend-${f.status}`, verb: 'Options',
@@ -119,14 +133,21 @@ export async function openFriends() {
     if (pick == null) break;
     selected = pick;
     if (pick === 'refresh') { await api.friends.refresh(); await refreshFriends(); continue; }
+    if (pick === 'add') {
+      // Adding friends happens in Steam: open its friends window.
+      const r = await api.friends.open('steamFriends', '0').catch((err) => ({ ok: false, error: err.message }));
+      if (r && r.ok === false) toast(r.error, { type: 'error', title: 'Add Friend' });
+      continue;
+    }
     if (pick.startsWith('friend:')) {
       strip.hidden = true;
       const r = await friendMenu(pick.slice(7), panel);
       strip.hidden = false;
-      if (r === 'closed') { off(); return; }
+      if (r === 'closed') { off(); clearInterval(clockTimer); return; }
     }
   }
   off();
+  clearInterval(clockTimer);
   await panel.close();
 }
 

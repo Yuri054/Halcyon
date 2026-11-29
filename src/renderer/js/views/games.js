@@ -219,8 +219,14 @@ export function createGames() {
   const onFront = () => frontOn() && !opened;
 
   /** Into the covers from the front page, showing one set of games for this visit. */
+  // My Games / Browse Games: the block keeps to installed / not-installed games. Other filters
+  // narrow it; nothing swaps it for the other kind.
+  let locked = null;   // 'installed' | 'uninstalled' while in one of those blocks
+  /** A filter kept inside the block: its installed / not-installed part is always the block's. */
+  const withLock = (f) => (locked ? [locked, ...filterParts(f).filter((p) => p !== 'installed' && p !== 'uninstalled')].join('+') : f);
   function openWall(f) {
     opened = true;
+    locked = f === 'installed' || f === 'uninstalled' ? f : null;
     if (ownFilter == null) ownFilter = state.filter;
     state.filter = f;
     state.query = '';
@@ -357,9 +363,9 @@ export function createGames() {
 
   /** Apply a filter (single or combined), remember it, and redraw. */
   function applyFilter(f, { focusGames = false } = {}) {
-    keepOwn();
+    if (locked) f = withLock(f);   // (and it's only for this visit: the saved filter comes back after)
+    else { keepOwn(); api.ui.set({ filter: f }); }
     state.filter = f;
-    api.ui.set({ filter: f });
     render({ resetScroll: true });
     flash(el, 'is-swapping');
     if (focusGames && shown.length) focusGrid();
@@ -377,7 +383,7 @@ export function createGames() {
     for (;;) {
       const on = filterParts(state.filter);
       const row = (f) => ({ label: filterLabel(f), value: f, checked: on.includes(f), verb: on.includes(f) ? 'Turn off' : 'Turn on',
-        hint: String(filterGames(on.includes(f) ? state.filter : toggleFilter(state.filter, f)).length) });
+        hint: String(filterGames(withLock(on.includes(f) ? state.filter : toggleFilter(state.filter, f))).length) });
       const gs = groups();
       const group = inGroup && gs.find((g) => g.id === inGroup);
       const pick = await panel.ask(group ? {
@@ -388,8 +394,8 @@ export function createGames() {
         subtitle: on.length ? `${filterLabel(state.filter)} · ${fmt.count(filterGames(state.filter).length, 'game')}` : 'Pick one or more',
         selected,
         items: [
-          { label: 'All games', value: 'all', iconName: 'grid', checked: !on.length, hint: String(filterGames('all').length), sub: on.length ? 'Clear the filters' : null },
-          ...filters().filter((f) => MAIN.includes(f) && f !== 'all').map(row),
+          { label: locked ? (locked === 'installed' ? 'All my games' : 'All games to download') : 'All games', value: 'all', iconName: 'grid', checked: locked ? on.length <= 1 : !on.length, hint: String(filterGames(withLock('all')).length), sub: (locked ? on.length > 1 : on.length) ? 'Clear the filters' : null },
+          ...filters().filter((f) => MAIN.includes(f) && f !== 'all' && !(locked && (f === 'installed' || f === 'uninstalled'))).map(row),
           gs.length > 0 && { heading: ' ' },
           ...gs.map((g) => {
             const mine = on.filter((f) => g.list.includes(f));
@@ -425,6 +431,7 @@ export function createGames() {
   }
 
   function cycleFilter(step) {
+    if (locked) return;   // a block keeps its games: no flicking to another set
     const list = filters();
     const i = list.indexOf(state.filter);
     const next = list[(i + step + list.length) % list.length];
@@ -454,6 +461,7 @@ export function createGames() {
     /** Show a filter for this visit only (from another page); the saved filter is left alone. */
     setFilter(f) {
       opened = true;
+      locked = null;
       if (ownFilter == null) ownFilter = state.filter;
       state.filter = f;
       state.query = '';
@@ -467,7 +475,7 @@ export function createGames() {
       return true;
     },
     /** Coming back to games starts on the front page again (when it's on). */
-    reset() { if (opened) { opened = false; if (ownFilter != null) { state.filter = ownFilter; ownFilter = null; } } },
+    reset() { locked = null; if (opened) { opened = false; if (ownFilter != null) { state.filter = ownFilter; ownFilter = null; } } },
     defaultFocus: () => (onFront() ? front.querySelector('[data-focus]') : null) || grid.querySelector('[data-focus]') || focus.byKey(chips, `f:${state.filter}`) || focus.byKey(tools, 't:filter'),
     onAction(action, target, repeat) {
       if (onFront()) {
@@ -482,7 +490,8 @@ export function createGames() {
       if (view() === 'classic' && inGrid) {
         if (action === 'left' || action === 'right') { if (classicMove(action === 'left' ? -1 : 1)) sfx.move(); else if (!repeat) sfx.edge(); return true; }   // the ends of the row stay in games
         if (action === 'lt' || action === 'rt') { if (classicMove(action === 'lt' ? -5 : 5)) sfx.move(); else sfx.edge(); return true; }
-        if (action === 'down' || (action === 'up' && filters().indexOf(state.filter) > 0)) { csel = 0; cycleFilter(action === 'up' ? -1 : 1); sfx.move(); return true; }
+        if (!locked && (action === 'down' || (action === 'up' && filters().indexOf(state.filter) > 0))) { csel = 0; cycleFilter(action === 'up' ? -1 : 1); sfx.move(); return true; }
+        if (locked && action === 'down') { sfx.edge(); return true; }
       }
       if (action === 'lt' || action === 'rt') {
         if (inGrid) focus.page(view() === 'list' ? (action === 'lt' ? 'up' : 'down') : (action === 'lt' ? 'left' : 'right'), view() === 'list' ? 6 : 5);
@@ -513,6 +522,7 @@ export function createGames() {
       // From the covers, B goes back to the front page (when it's on).
       if (frontOn() && opened && !state.query) {
         opened = false;
+        locked = null;
         if (ownFilter != null) { state.filter = ownFilter; ownFilter = null; }
         render();
         focus.focus(front.querySelector('[data-focus]'), { layer: focus.base() });
